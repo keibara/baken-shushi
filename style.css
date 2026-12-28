@@ -56,17 +56,20 @@ button:disabled{opacity:.4}
 .calnav{display:flex;align-items:center;gap:10px}
 .calnav button{width:36px;height:36px;border-radius:999px;background:#fff;border:1px solid #e2e5ea;font-size:13px}
 .calmonth{font-size:16px;font-weight:700;min-width:96px;text-align:center}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:#fff;border:1px solid #e2e5ea;border-radius:16px;padding:10px}
-.cal .dow{text-align:center;font-size:12px;color:#6b7280;padding:2px 0 6px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;background:#fff;border:1px solid #e2e5ea;border-radius:16px;padding:8px}
+.cal .dow{text-align:center;font-size:12px;color:#6b7280;padding:1px 0 4px}
 .cal .dow.sun{color:#dc2626;font-weight:700}
 .cal .dow.sat{color:#1e56a8;font-weight:700}
-.cal button{background:#f1f4f8;border:0;border-radius:10px;padding:6px 2px;min-height:76px;font-size:15px;font-weight:700;color:#4b5563;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
-.cal button .dnum{display:block}
-.cal .vbadge{display:block;margin:2px auto 0;max-width:44px;border-radius:4px;padding:1px 0;font-size:10px;font-weight:700;line-height:1.35;color:#fff}
+.cal button{background:#f1f4f8;border:0;border-radius:9px;padding:4px 1px;min-height:60px;font-size:14px;font-weight:700;color:#4b5563;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.cal button .dnum{display:block;line-height:1.15}
+.cal .vbadge{display:block;margin:1px auto 0;max-width:44px;border-radius:4px;padding:0;font-size:10px;font-weight:700;line-height:1.3;color:#fff;white-space:nowrap}
 .cal .vb0{background:#0e7490}.cal .vb1{background:#0369a1}.cal .vb2{background:#65a30d}.cal .vb3{background:#ca8a04}
 .cal .vb4{background:#1d6fb8}.cal .vb5{background:#2563eb}.cal .vb6{background:#7c3aed}.cal .vb7{background:#15803d}
 .cal .vb8{background:#b45309}.cal .vb9{background:#dc2626}
-.cal button small{display:block;font-size:11px;font-weight:700;margin-top:2px}
+.cal button small{display:block;font-size:11px;font-weight:700;margin-top:1px;line-height:1.2}
+.cal button small.amt{white-space:nowrap;letter-spacing:-.02em}
+.cal button small.amt-small{font-size:10px}
+.cal button small.amt-tiny{font-size:9px}
 .cal button small.uninput{color:#9aa3af;font-weight:400}
 .cal button.today{box-shadow:inset 0 0 0 2px #1e56a8;background:#fff}
 .cal button.sel{background:#1e56a8;color:#fff}

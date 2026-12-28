@@ -168,9 +168,13 @@ function renderCalendar(){
     const ds=fmtDate(new Date(y,m,day));
     const bets=visibleBets().filter(b=>b.date===ds);
     const s=stats(bets);
-    const badges=venuesFor(ds).map(v=>{const md=meetingDay(v,ds);return `<span class="vbadge vb${VENUES.indexOf(v)}">${v}${md??""}</span>`}).join("");
-    const sub=s.count?`<small class="num ${cls(s.profit)}">${manYen(s.profit)}</small>`
-      :bets.length?`<small class="uninput">保留中</small>`:`<small class="uninput">未入力</small>`;
+    const dayVenues=venuesFor(ds);
+    const badges=dayVenues.map(v=>{const md=meetingDay(v,ds);return `<span class="vbadge vb${VENUES.indexOf(v)}">${v}${md??""}</span>`}).join("");
+    const amtText=s.count?manYen(s.profit):"";
+    const amtCls=amtText.length>=8?"amt amt-tiny":amtText.length>=7?"amt amt-small":"amt";
+    const sub=s.count?`<small class="num ${amtCls} ${cls(s.profit)}">${amtText}</small>`
+      :bets.length?`<small class="uninput">保留中</small>`
+      :dayVenues.length?`<small class="uninput">未入力</small>`:"";
     h+=`<button data-cal="${ds}" class="${ds===todayStr()?"today":""} ${ds===selDate?"sel":""}"><span class="dnum">${day}</span>${badges}${sub}</button>`;
   }
   return h+`</div>`;
