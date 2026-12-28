@@ -86,9 +86,12 @@ def parse_month(html, month):
 
 def main():
     existing = {}
+    existing_days = {}
     if SCHEDULE_PATH.exists():
         try:
-            existing = json.loads(SCHEDULE_PATH.read_text(encoding="utf-8")).get("schedule", {})
+            payload0 = json.loads(SCHEDULE_PATH.read_text(encoding="utf-8"))
+            existing = payload0.get("schedule", {})
+            existing_days = payload0.get("days", {})
         except Exception:
             existing = {}
 
@@ -128,6 +131,8 @@ def main():
         "source": "JRA公式 開催日程 (jra.jp/keiba/calendar)",
         "schedule": merged,
     }
+    if existing_days:
+        payload["days"] = existing_days
     new_text = json.dumps(payload, ensure_ascii=False, indent=1) + "\n"
     old_text = SCHEDULE_PATH.read_text(encoding="utf-8") if SCHEDULE_PATH.exists() else ""
     if new_text == old_text:
