@@ -141,8 +141,8 @@ function renderPanel(){
 }
 function renderCalendar(){
   const d=parseDate(selDate),y=d.getFullYear(),m=d.getMonth();
-  const first=new Date(y,m,1),startOffset=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
-  let h=`<h2>カレンダー ${y}年${m+1}月</h2><div class="cal">${["月","火","水","木","金","土","日"].map(x=>`<div class="dow">${x}</div>`).join("")}`;
+  const first=new Date(y,m,1),startOffset=first.getDay(),days=new Date(y,m+1,0).getDate();
+  let h=`<h2>カレンダー ${y}年${m+1}月</h2><div class="cal">${["日","月","火","水","木","金","土"].map(x=>`<div class="dow">${x}</div>`).join("")}`;
   for(let i=0;i<startOffset;i++)h+=`<div></div>`;
   for(let day=1;day<=days;day++){
     const ds=fmtDate(new Date(y,m,day));
