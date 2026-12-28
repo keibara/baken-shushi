@@ -26,6 +26,7 @@ let selDate=todayStr(); // デフォルト表示日は当日（開催がない�
 let summaryOpen=false;
 let panel=null; // {venue,race,person,betType,stake,payout,field,expr,editId}
 let venueEdit=false;
+let calMonth=null; // カレンダー表示月 "YYYY-MM"（null=選択日に追従）
 let errMsg="";
 
 function venuesFor(date){
@@ -51,6 +52,20 @@ function periodStats(){
   return Object.entries(ranges).map(([label,[a,b]])=>[label,stats(bets.filter(x=>(!a||x.date>=a)&&(!b||x.date<=b)))]);
 }
 function cls(n){return n>0?"pos":n<0?"neg":""}
+const manYen=n=>(n>0?"+":n<0?"-":"")+(Math.abs(n)/10000).toFixed(1)+"万";
+/* 開催何日目: schedule.jsonで同一場の開催日を遡り、7日超空いたら別開催とみなして数える（回次はデータに無いため日目のみ） */
+function meetingDay(venue,date){
+  const dates=Object.keys(SCHEDULE).filter(d=>SCHEDULE[d].includes(venue)).sort();
+  const i=dates.indexOf(date);
+  if(i<0)return null;
+  let n=1;
+  for(let j=i;j>0;j--){
+    const gap=(parseDate(dates[j])-parseDate(dates[j-1]))/86400000;
+    if(gap>7)break;
+    n++;
+  }
+  return n;
+}
 
 function render(){
   const app=$("#app");
@@ -59,7 +74,6 @@ function render(){
   if(tab===4){app.innerHTML=h+renderKorogashi()+footer();bind();return}
   const day=stats(visibleBets().filter(b=>b.date===selDate));
   const pend=visibleBets().filter(b=>b.payout===null||b.payout===undefined);
-  h+=`<div class="datebar"><button data-act="prev">‹</button><input type="date" id="dateInput" value="${selDate}"><button data-act="next">›</button><button data-act="today">今日</button></div>`;
   h+=`<button class="summary" data-act="summary">
     <div class="lab">${selDate} の収支${pend.length?`（保留中 ${pend.length}件 ${yen(pend.reduce((a,b)=>a+b.stake,0))}）`:""}</div>
     <div class="big num ${cls(day.profit)}">${signed(day.profit)}</div>
@@ -68,6 +82,7 @@ function render(){
     h+=`<div class="periods">${periodStats().map(([l,s])=>`<div><span>${l}</span><span class="num ${cls(s.profit)}">${signed(s.profit)}（${s.rate===null?"—":s.rate.toFixed(1)+"%"}）</span></div>`).join("")}</div>`;
   }
   h+=`</button>`;
+  h+=`<div class="datebar"><button data-act="prev">‹</button><input type="date" id="dateInput" value="${selDate}"><button data-act="next">›</button><button data-act="today">今日</button></div>`;
   // venues & races
   const venues=venuesFor(selDate);
   h+=`<h2>開催場所とレース <button class="pill" data-act="venueEdit" style="float:right">開催場を変更</button></h2>`;
@@ -77,7 +92,7 @@ function render(){
   }
   if(!venues.length)h+=`<div class="card">開催なし</div>`;
   for(const v of venues){
-    h+=`<div class="venue"><span>${v}</span></div><div class="grid">`;
+    const md=meetingDay(v,selDate);h+=`<div class="venue"><span>${v}${md?`<span class="meetday">${md}日目</span>`:""}</span></div><div class="grid">`;
     for(let r=1;r<=12;r++){
       const bs=visibleBets().filter(b=>b.date===selDate&&b.venue===v&&b.race===r);
       const s=stats(bs),p=bs.filter(b=>b.payout==null).length;
@@ -139,15 +154,20 @@ function renderPanel(){
   return h;
 }
 function renderCalendar(){
-  const d=parseDate(selDate),y=d.getFullYear(),m=d.getMonth();
+  const base=calMonth?parseDate(calMonth+"-01"):parseDate(selDate);
+  const y=base.getFullYear(),m=base.getMonth();
   const first=new Date(y,m,1),startOffset=first.getDay(),days=new Date(y,m+1,0).getDate();
-  let h=`<h2>カレンダー ${y}年${m+1}月</h2><div class="cal">${["日","月","火","水","木","金","土"].map(x=>`<div class="dow">${x}</div>`).join("")}`;
+  let h=`<div class="calhead"><h2>カレンダー</h2><span class="calnav"><button data-calnav="-1" aria-label="前月">◀</button><span class="calmonth">${y}年${m+1}月</span><button data-calnav="1" aria-label="翌月">▶</button></span></div>`;
+  h+=`<div class="cal">${["日","月","火","水","木","金","土"].map((x,i)=>`<div class="dow ${i===0?"sun":i===6?"sat":""}">${x}</div>`).join("")}`;
   for(let i=0;i<startOffset;i++)h+=`<div></div>`;
   for(let day=1;day<=days;day++){
     const ds=fmtDate(new Date(y,m,day));
-    const s=stats(visibleBets().filter(b=>b.date===ds));
+    const bets=visibleBets().filter(b=>b.date===ds);
+    const s=stats(bets);
     const has=venuesFor(ds).length>0;
-    h+=`<button data-cal="${ds}" class="${ds===todayStr()?"today":""} ${ds===selDate?"sel":""}" style="${has?"":"opacity:.45"}">${day}<small class="num ${cls(s.profit)}">${s.count?signed(s.profit):has?venuesFor(ds).join("・"):""}</small></button>`;
+    const sub=s.count?`<small class="num ${cls(s.profit)}">${manYen(s.profit)}</small>`
+      :bets.length?`<small class="uninput">保留中</small>`:`<small class="uninput">未入力</small>`;
+    h+=`<button data-cal="${ds}" class="${ds===todayStr()?"today":""} ${ds===selDate?"sel":""}"><span class="dnum">${day}${has?`<span class="dot"></span>`:""}</span>${sub}</button>`;
   }
   return h+`</div>`;
 }
@@ -227,7 +247,12 @@ function bind(){
   document.querySelectorAll("[data-tab]").forEach(el=>el.onclick=()=>{tab=+el.dataset.tab;panel=null;render()});
   const di=$("#dateInput");if(di)di.onchange=()=>{selDate=di.value;panel=null;render()};
   document.querySelectorAll("[data-race]").forEach(el=>el.onclick=()=>{const[v,r]=el.dataset.race.split("|");openPanel(v,+r)});
-  document.querySelectorAll("[data-cal]").forEach(el=>el.onclick=()=>{selDate=el.dataset.cal;panel=null;render();window.scrollTo(0,0)});
+  document.querySelectorAll("[data-cal]").forEach(el=>el.onclick=()=>{selDate=el.dataset.cal;calMonth=selDate.slice(0,7);panel=null;render();window.scrollTo(0,0)});
+  document.querySelectorAll("[data-calnav]").forEach(el=>el.onclick=()=>{
+    const base=calMonth?parseDate(calMonth+"-01"):parseDate(selDate);
+    base.setMonth(base.getMonth()+Number(el.dataset.calnav));
+    calMonth=fmtDate(base).slice(0,7);render();
+  });
   document.querySelectorAll("[data-venue-toggle]").forEach(el=>el.onclick=()=>{
     const cur=[...venuesFor(selDate)],v=el.dataset.venueToggle;
     state.venueOverrides[selDate]=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v].sort((a,b)=>VENUES.indexOf(a)-VENUES.indexOf(b));
@@ -340,8 +365,9 @@ document.body.appendChild(pullEl);
 let pullStartY=null,pullDist=0,pulling=false,refreshing=false;
 const PULL_THRESHOLD=70;
 function setPull(dist,label){
+  /* 大枠（画面全体）は薄くしない。インジケータだけを出し入れする */
   pullEl.style.transform=`translate(-50%,${Math.min(dist,90)-44}px)`;
-  pullEl.style.opacity=dist>8?"1":"0";
+  pullEl.style.visibility=dist>8?"visible":"hidden";
   if(label)pullEl.textContent=label;
 }
 async function refreshData(){
