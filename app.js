@@ -370,17 +370,14 @@ function setPull(dist,label){
   pullEl.style.visibility=dist>8?"visible":"hidden";
   if(label)pullEl.textContent=label;
 }
-async function refreshData(){
+function refreshData(){
   if(refreshing)return;
   refreshing=true;
   setPull(56,"更新中…");
-  state=load();
-  selDate=todayStr();
-  panel=null;venueEdit=false;errMsg="";
-  await loadSchedule();
-  render();
-  setPull(0,"引っ張って更新");
-  refreshing=false;
+  /* キャッシュ回避で再読み込みし、最新版のHTML/CSS/JSを取得する */
+  const u=new URL(location.href);
+  u.searchParams.set("v",Date.now());
+  location.replace(u.toString());
 }
 document.addEventListener("touchstart",e=>{
   if(refreshing||window.scrollY>0||e.touches.length!==1){pullStartY=null;return}
