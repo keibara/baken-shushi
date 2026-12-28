@@ -128,7 +128,7 @@ function render(){
   app.innerHTML=h;bind();
 }
 function footer(){
-  return `<div class="foot"><button data-act="export">JSON書き出し</button><button data-act="import">JSON読み込み</button><button data-act="rename">名前を変更</button></div>`;
+  return `<div class="foot"><button data-act="export">JSON書き出し</button><button data-act="import">JSON読み込み</button><button data-act="rename">名前を変更</button><button data-act="deleteAll" style="color:#dc2626">全データ削除</button></div>`;
 }
 function renderPanel(){
   const p=panel;
@@ -369,6 +369,12 @@ function bind(){
     else if(a==="rename"){
       for(let i=0;i<3;i++){const n=prompt((i+1)+"人目の名前",state.people[i]);if(n)state.people[i]=n}
       save();render();
+    }
+    else if(a==="deleteAll"){
+      if(!confirm("全てのデータを削除する？\n記録・複勝コロ・名前・開催場の変更がすべて消えるよ。\nJSON書き出しは済んでる？"))return;
+      if(!confirm("本当に削除する？この操作は戻せないよ。"))return;
+      state={people:["1人目","2人目","3人目"],bets:[],korogashi:[],venueOverrides:{},lastBetType:"ワイド"};
+      save();tab=0;selDate=todayStr();panel=null;venueEdit=false;calMonth=null;errMsg="";render();
     }
     else if(a==="koroStart"){
       const v=Number($("#koroStart").value);if(!v||v%100)return;
