@@ -22,8 +22,7 @@ function load(){
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 
 let tab=0; // 0-2 person, 3 all, 4 korogashi
-let selDate=todayStr();
-if(!SCHEDULE[selDate]){const upcoming=Object.keys(SCHEDULE).filter(d=>d>=selDate).sort()[0];if(upcoming&&selDate<"2027-01-04")selDate=upcoming}
+let selDate=todayStr(); // デフォルト表示日は当日（開催がない日も当日）
 let summaryOpen=false;
 let panel=null; // {venue,race,person,betType,stake,payout,field,expr,editId}
 let venueEdit=false;
@@ -333,5 +332,52 @@ async function loadSchedule(){
     }
   }catch(e){/* 内蔵データで続行 */}
 }
+/* プルリフレッシュ: 引っ張ると最新データ（localStorage）・開催日程を再読み込みし、当日に戻す */
+const pullEl=document.createElement("div");
+pullEl.id="pullRefresh";
+pullEl.textContent="引っ張って更新";
+document.body.appendChild(pullEl);
+let pullStartY=null,pullDist=0,pulling=false,refreshing=false;
+const PULL_THRESHOLD=70;
+function setPull(dist,label){
+  pullEl.style.transform=`translate(-50%,${Math.min(dist,90)-44}px)`;
+  pullEl.style.opacity=dist>8?"1":"0";
+  if(label)pullEl.textContent=label;
+}
+async function refreshData(){
+  if(refreshing)return;
+  refreshing=true;
+  setPull(56,"更新中…");
+  state=load();
+  selDate=todayStr();
+  panel=null;venueEdit=false;errMsg="";
+  await loadSchedule();
+  render();
+  setPull(0,"引っ張って更新");
+  refreshing=false;
+}
+document.addEventListener("touchstart",e=>{
+  if(refreshing||window.scrollY>0||e.touches.length!==1){pullStartY=null;return}
+  pullStartY=e.touches[0].clientY;pullDist=0;pulling=false;
+},{passive:true});
+document.addEventListener("touchmove",e=>{
+  if(pullStartY===null||refreshing)return;
+  const dy=e.touches[0].clientY-pullStartY;
+  if(dy<=0||window.scrollY>0){pullDist=0;setPull(0);return}
+  pulling=true;
+  pullDist=dy*0.55;
+  if(e.cancelable)e.preventDefault();
+  setPull(pullDist,pullDist>=PULL_THRESHOLD?"離して更新":"引っ張って更新");
+},{passive:false});
+document.addEventListener("touchend",()=>{
+  if(pullStartY===null)return;
+  const should=pulling&&pullDist>=PULL_THRESHOLD;
+  pullStartY=null;pullDist=0;pulling=false;
+  if(should)refreshData();else setPull(0,"引っ張って更新");
+},{passive:true});
+document.addEventListener("touchcancel",()=>{
+  pullStartY=null;pullDist=0;pulling=false;if(!refreshing)setPull(0,"引っ張って更新");
+},{passive:true});
+
 render();
 loadSchedule();
