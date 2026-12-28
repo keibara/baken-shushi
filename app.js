@@ -16,13 +16,15 @@ const addDays=(s,n)=>{const d=parseDate(s);d.setDate(d.getDate()+n);return fmtDa
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 const PERIODS=["日別","週別","月別","年別","総合"];
-function defaultSettings(){return {defaultPeriod:"日別",defaultTab:0,raceLayout:"横型"}}
+function defaultSettings(){return {defaultPeriod:"日別",defaultTab:0,raceLayout:"縦型",layoutV2:true}}
 function normalizeSettings(x){
   const d=defaultSettings(),o=(x&&typeof x==="object")?x:{};
   return {
     defaultPeriod:PERIODS.includes(o.defaultPeriod)?o.defaultPeriod:d.defaultPeriod,
     defaultTab:Number.isInteger(o.defaultTab)&&o.defaultTab>=0&&o.defaultTab<=4?o.defaultTab:d.defaultTab,
-    raceLayout:o.raceLayout==="縦型"?"縦型":"横型"};
+    /* 縦型標準化への一度だけの移行: layoutV2未設定の旧データは全員縦型へ。以後は設定を尊重 */
+    raceLayout:o.layoutV2===true?(o.raceLayout==="横型"?"横型":"縦型"):"縦型",
+    layoutV2:true};
 }
 function freshState(){return {people:["1人目","2人目","3人目"],bets:[],korogashi:[],venueOverrides:{},lastBetType:"ワイド",settings:defaultSettings()}}
 let state=load();
@@ -121,21 +123,26 @@ function render(){
     <button class="chip" data-act="venueAuto">自動判定に戻す</button></div>`;
   }
   if(!venues.length)h+=`<div class="card">開催なし</div>`;
-  const raceBtn=(v,r)=>{
+  const raceBtn=(v,r,compact)=>{
     const bs=visibleBets().filter(b=>b.date===selDate&&b.venue===v&&b.race===r);
     const s=stats(bs),p=bs.filter(b=>b.payout==null).length;
     const label=bs.length?(p&&!s.count?"保留中":signed(s.profit)):"未入力";
     const stakeTotal=bs.reduce((a,b)=>a+b.stake,0);
     const sel=panel&&panel.venue===v&&panel.race===r;
+    if(compact){
+      const main=bs.length&&s.count?`<span class="num profit ${cls(s.profit)}">${label}</span>`:`<span class="muted">${label}</span>`;
+      return `<button class="race compact ${sel?"sel":""}" data-race="${v}|${r}" aria-label="${v} ${r}R">${main}${bs.length?`<small class="num stake">購入 ${yen(stakeTotal)}</small>`:""}</button>`;
+    }
     return `<button class="race ${sel?"sel":""}" data-race="${v}|${r}">${r}R<small class="num ${bs.length&&s.count?cls(s.profit):""}">${label}</small>${bs.length?`<small class="num stake">購入 ${yen(stakeTotal)}</small>`:""}</button>`;
   };
   if(state.settings.raceLayout==="縦型"&&venues.length){
-    h+=`<div class="venuecols" style="grid-template-columns:repeat(${venues.length},1fr)">`;
-    for(const v of venues){
-      const md=meetingDay(v,selDate);
-      h+=`<div class="venuecol"><div class="venuehead">${v}${md?`<span class="meetday">${md}日目</span>`:""}</div>`;
-      for(let r=1;r<=12;r++)h+=raceBtn(v,r);
-      h+=`</div>`;
+    /* 縦型: 左にレース番号列、場ごとの列に低いボックス（開催数で列幅が変わる） */
+    h+=`<div class="venuegrid" style="grid-template-columns:34px repeat(${venues.length},1fr)">`;
+    h+=`<div></div>`+venues.map(v=>{const md=meetingDay(v,selDate);
+      return `<div class="venuehead">${v}${md?`<span class="meetday">${md}日目</span>`:""}</div>`}).join("");
+    for(let r=1;r<=12;r++){
+      h+=`<div class="raceno">${r}R</div>`;
+      for(const v of venues)h+=raceBtn(v,r,true);
     }
     h+=`</div>`;
     if(panel&&panel.venue)h+=renderPanel();

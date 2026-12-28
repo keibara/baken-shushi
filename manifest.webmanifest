@@ -1,0 +1,10 @@
+{
+  "name": "馬券収支",
+  "short_name": "馬券収支",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#f6f7f9"
+}

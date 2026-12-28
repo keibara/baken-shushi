@@ -1,6 +1,6 @@
 *{box-sizing:border-box}html{color-scheme:light}
 body{margin:0;background:#f6f7f9;color:#1a1d21;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px}
-main{max-width:480px;margin:0 auto;padding:12px 12px 40px}
+main{max-width:480px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 12px calc(40px + env(safe-area-inset-bottom))}
 button{font:inherit;border:0;cursor:pointer;background:#eceff3;color:#1a1d21}
 .num{font-variant-numeric:tabular-nums}
 .tabs{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto;padding-bottom:2px}
@@ -104,7 +104,7 @@ input[type=number],input[type=text]{font:inherit;padding:7px 10px;border:1px sol
 html,body{overscroll-behavior-y:none}
 body{-webkit-tap-highlight-color:transparent}
 main{opacity:1}
-#pullRefresh{position:fixed;top:0;left:50%;transform:translate(-50%,-44px);visibility:hidden;background:#1c3d63;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:7px 14px;z-index:50;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+#pullRefresh{position:fixed;top:env(safe-area-inset-top);left:50%;transform:translate(-50%,-44px);visibility:hidden;background:#1c3d63;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:7px 14px;z-index:50;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .venuecols{display:grid;gap:6px;margin-top:6px}
 .venuecol{display:flex;flex-direction:column;gap:6px;min-width:0}
 .venuehead{font-size:14px;font-weight:700;text-align:center;padding:2px 0}
@@ -114,3 +114,13 @@ main{opacity:1}
 .settings .setlabel:first-child{margin-top:0}
 .setbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .setbtns button{border-radius:999px;padding:10px 0;font-size:13px}
+
+.venuegrid{display:grid;gap:6px;margin-top:6px;align-items:stretch}
+.raceno{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.race.compact{min-height:46px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.race.compact .profit{font-size:13px;font-weight:700;white-space:nowrap}
+.race.compact .profit.pos{color:#15803d}
+.race.compact .profit.neg{color:#dc2626}
+.race.compact .muted{font-size:12px;color:#6b7280}
+.race.compact small.stake{margin-top:0;white-space:nowrap}
+.race.compact.sel{padding:4px 2px}
