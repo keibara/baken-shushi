@@ -97,8 +97,9 @@ function render(){
       const bs=visibleBets().filter(b=>b.date===selDate&&b.venue===v&&b.race===r);
       const s=stats(bs),p=bs.filter(b=>b.payout==null).length;
       const label=bs.length?(p&&!s.count?"保留中":signed(s.profit)):"未入力";
+      const stakeTotal=bs.reduce((a,b)=>a+b.stake,0);
       const sel=panel&&panel.venue===v&&panel.race===r;
-      h+=`<button class="race ${sel?"sel":""}" data-race="${v}|${r}">${r}R<small class="num ${bs.length?cls(s.profit):""}">${label}</small></button>`;
+      h+=`<button class="race ${sel?"sel":""}" data-race="${v}|${r}">${r}R<small class="num ${bs.length&&s.count?cls(s.profit):""}">${label}</small>${bs.length?`<small class="num stake">購入 ${yen(stakeTotal)}</small>`:""}</button>`;
     }
     h+=`</div>`;
     if(panel&&panel.venue===v)h+=renderPanel();
