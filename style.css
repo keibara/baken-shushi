@@ -57,15 +57,18 @@ button:disabled{opacity:.4}
 .cal .dow{text-align:center;font-size:12px;color:#6b7280;padding:2px 0 6px}
 .cal .dow.sun{color:#dc2626;font-weight:700}
 .cal .dow.sat{color:#1e56a8;font-weight:700}
-.cal button{background:#f1f4f8;border:0;border-radius:10px;padding:7px 0 6px;min-height:52px;font-size:15px;font-weight:700;color:#4b5563}
-.cal button .dnum{position:relative;display:inline-block}
-.cal button .dot{display:inline-block;width:7px;height:7px;border-radius:999px;background:#1e56a8;margin-left:3px;vertical-align:2px}
+.cal button{background:#f1f4f8;border:0;border-radius:10px;padding:6px 2px;min-height:76px;font-size:15px;font-weight:700;color:#4b5563}
+.cal button .dnum{display:block}
+.cal .vbadge{display:block;margin:2px auto 0;max-width:44px;border-radius:4px;padding:1px 0;font-size:10px;font-weight:700;line-height:1.35;color:#fff}
+.cal .vb0{background:#0e7490}.cal .vb1{background:#0369a1}.cal .vb2{background:#65a30d}.cal .vb3{background:#ca8a04}
+.cal .vb4{background:#1d6fb8}.cal .vb5{background:#2563eb}.cal .vb6{background:#7c3aed}.cal .vb7{background:#15803d}
+.cal .vb8{background:#b45309}.cal .vb9{background:#dc2626}
 .cal button small{display:block;font-size:11px;font-weight:700;margin-top:2px}
 .cal button small.uninput{color:#9aa3af;font-weight:400}
 .cal button.today{box-shadow:inset 0 0 0 2px #1e56a8;background:#fff}
 .cal button.sel{background:#1e56a8;color:#fff}
 .cal button.sel small.uninput{color:rgba(255,255,255,.85)}
-.cal button.sel .dot{background:#fff}
+.cal button.sel .vbadge{box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}
 .cal button.sel small.pos{color:#86efac}
 .cal button.sel small.neg{color:#fca5a5}
 .meetday{font-size:12px;font-weight:700;color:#1e56a8;background:#eaf1fb;border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:2px}
