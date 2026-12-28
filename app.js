@@ -17,7 +17,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let state=load();
 function load(){
   try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.bets))return s}catch(e){}
-  return {people:["たかし","2人目","3人目"],bets:[],korogashi:[],venueOverrides:{},lastBetType:"ワイド"};
+  return {people:["1人目","2人目","3人目"],bets:[],korogashi:[],venueOverrides:{},lastBetType:"ワイド"};
 }
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 
