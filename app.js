@@ -15,20 +15,38 @@ const fmtDate=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+
 const addDays=(s,n)=>{const d=parseDate(s);d.setDate(d.getDate()+n);return fmtDate(d)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
+const PERIODS=["日別","週別","月別","年別","総合"];
+function defaultSettings(){return {defaultPeriod:"日別",defaultTab:0,raceLayout:"横型"}}
+function normalizeSettings(x){
+  const d=defaultSettings(),o=(x&&typeof x==="object")?x:{};
+  return {
+    defaultPeriod:PERIODS.includes(o.defaultPeriod)?o.defaultPeriod:d.defaultPeriod,
+    defaultTab:Number.isInteger(o.defaultTab)&&o.defaultTab>=0&&o.defaultTab<=4?o.defaultTab:d.defaultTab,
+    raceLayout:o.raceLayout==="縦型"?"縦型":"横型"};
+}
+function freshState(){return {people:["1人目","2人目","3人目"],bets:[],korogashi:[],venueOverrides:{},lastBetType:"ワイド",settings:defaultSettings()}}
 let state=load();
 function load(){
-  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.bets))return s}catch(e){}
-  return {people:["1人目","2人目","3人目"],bets:[],korogashi:[],venueOverrides:{},lastBetType:"ワイド"};
+  try{const s=JSON.parse(localStorage.getItem(KEY));
+    if(s&&Array.isArray(s.bets)){
+      const people=Array.isArray(s.people)?s.people.slice(0,3):[];
+      while(people.length<3)people.push((people.length+1)+"人目");
+      return {people,bets:s.bets,korogashi:Array.isArray(s.korogashi)?s.korogashi:[],
+        venueOverrides:(s.venueOverrides&&typeof s.venueOverrides==="object")?s.venueOverrides:{},
+        lastBetType:s.lastBetType||"ワイド",settings:normalizeSettings(s.settings)};
+    }}catch(e){}
+  return freshState();
 }
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 
-let tab=0; // 0-2 person, 3 all, 4 korogashi
+let tab=state.settings.defaultTab; // 0-2 person, 3 all, 4 korogashi（設定のデフォルトタブ）
 let selDate=todayStr(); // デフォルト表示日は当日（開催がない日も当日）
 let summaryOpen=false;
 let panel=null; // {venue,race,person,betType,stake,payout,field,expr,editId}
 let venueEdit=false;
 let calMonth=null; // カレンダー表示月 "YYYY-MM"（null=選択日に追従）
 let errMsg="";
+let settingsOpen=false;
 
 function venuesFor(date){
   if(state.venueOverrides[date])return state.venueOverrides[date];
@@ -69,19 +87,29 @@ function meetingDay(venue,date){
   return n;
 }
 
+function summaryLabel(period){
+  const d=parseDate(selDate);
+  if(period==="週別"){const mon=addDays(selDate,-((d.getDay()+6)%7));return mon.slice(5).replace("-","/")+"〜"+addDays(mon,6).slice(5).replace("-","/")+" の収支（週別）"}
+  if(period==="月別")return d.getFullYear()+"年"+(d.getMonth()+1)+"月 の収支（月別）";
+  if(period==="年別")return d.getFullYear()+"年 の収支（年別）";
+  if(period==="総合")return "総合収支";
+  return selDate+" の収支";
+}
 function render(){
   const app=$("#app");
   const tabs=[...state.people,"全員","複勝コロ"];
-  let h=`<div class="tabs">${tabs.map((t,i)=>`<button class="pill ${tab===i?"on":""}" data-tab="${i}">${esc(t)}</button>`).join("")}</div>`;
-  if(tab===4){app.innerHTML=h+renderKorogashi()+footer();bind();return}
-  const day=stats(visibleBets().filter(b=>b.date===selDate));
+  let h=`<div class="tabs">${tabs.map((t,i)=>`<button class="pill ${!settingsOpen&&tab===i?"on":""}" data-tab="${i}">${esc(t)}</button>`).join("")}<button class="pill ${settingsOpen?"on":""}" data-act="settings">設定</button></div>`;
+  if(settingsOpen){app.innerHTML=h+renderSettings();bind();return}
+  if(tab===4){app.innerHTML=h+renderKorogashi();bind();return}
+  const periods=periodStats();
+  const day=(periods.find(([l])=>l===state.settings.defaultPeriod)||periods[0])[1];
   const pend=visibleBets().filter(b=>b.payout===null||b.payout===undefined);
   h+=`<button class="summary" data-act="summary">
-    <div class="lab">${selDate} の収支${pend.length?`（保留中 ${pend.length}件 ${yen(pend.reduce((a,b)=>a+b.stake,0))}）`:""}</div>
+    <div class="lab">${summaryLabel(state.settings.defaultPeriod)}${pend.length?`（保留中 ${pend.length}件 ${yen(pend.reduce((a,b)=>a+b.stake,0))}）`:""}</div>
     <div class="big num ${cls(day.profit)}">${signed(day.profit)}</div>
     <div class="sub num">回収率 ${day.rate===null?"—":day.rate.toFixed(1)+"%"} ／ 購入 ${yen(day.stake)} ／ 払戻 ${yen(day.pay)} ／ 的中率 ${day.hitRate===null?"—":day.hitRate.toFixed(0)+"%"}</div>`;
   if(summaryOpen){
-    h+=`<div class="periods">${periodStats().map(([l,s])=>`<div><span>${l}</span><span class="num ${cls(s.profit)}">${signed(s.profit)}（${s.rate===null?"—":s.rate.toFixed(1)+"%"}）</span></div>`).join("")}</div>`;
+    h+=`<div class="periods">${periods.map(([l,s])=>`<div><span>${l}</span><span class="num ${cls(s.profit)}">${signed(s.profit)}（${s.rate===null?"—":s.rate.toFixed(1)+"%"}）</span></div>`).join("")}</div>`;
   }
   h+=`</button>`;
   h+=`<div class="datebar"><button data-act="prev">‹</button><input type="date" id="dateInput" value="${selDate}"><button data-act="next">›</button><button data-act="today">今日</button></div>`;
@@ -93,18 +121,31 @@ function render(){
     <button class="chip" data-act="venueAuto">自動判定に戻す</button></div>`;
   }
   if(!venues.length)h+=`<div class="card">開催なし</div>`;
-  for(const v of venues){
-    const md=meetingDay(v,selDate);h+=`<div class="venue"><span>${v}${md?`<span class="meetday">${md}日目</span>`:""}</span></div><div class="grid">`;
-    for(let r=1;r<=12;r++){
-      const bs=visibleBets().filter(b=>b.date===selDate&&b.venue===v&&b.race===r);
-      const s=stats(bs),p=bs.filter(b=>b.payout==null).length;
-      const label=bs.length?(p&&!s.count?"保留中":signed(s.profit)):"未入力";
-      const stakeTotal=bs.reduce((a,b)=>a+b.stake,0);
-      const sel=panel&&panel.venue===v&&panel.race===r;
-      h+=`<button class="race ${sel?"sel":""}" data-race="${v}|${r}">${r}R<small class="num ${bs.length&&s.count?cls(s.profit):""}">${label}</small>${bs.length?`<small class="num stake">購入 ${yen(stakeTotal)}</small>`:""}</button>`;
+  const raceBtn=(v,r)=>{
+    const bs=visibleBets().filter(b=>b.date===selDate&&b.venue===v&&b.race===r);
+    const s=stats(bs),p=bs.filter(b=>b.payout==null).length;
+    const label=bs.length?(p&&!s.count?"保留中":signed(s.profit)):"未入力";
+    const stakeTotal=bs.reduce((a,b)=>a+b.stake,0);
+    const sel=panel&&panel.venue===v&&panel.race===r;
+    return `<button class="race ${sel?"sel":""}" data-race="${v}|${r}">${r}R<small class="num ${bs.length&&s.count?cls(s.profit):""}">${label}</small>${bs.length?`<small class="num stake">購入 ${yen(stakeTotal)}</small>`:""}</button>`;
+  };
+  if(state.settings.raceLayout==="縦型"&&venues.length){
+    h+=`<div class="venuecols" style="grid-template-columns:repeat(${venues.length},1fr)">`;
+    for(const v of venues){
+      const md=meetingDay(v,selDate);
+      h+=`<div class="venuecol"><div class="venuehead">${v}${md?`<span class="meetday">${md}日目</span>`:""}</div>`;
+      for(let r=1;r<=12;r++)h+=raceBtn(v,r);
+      h+=`</div>`;
     }
     h+=`</div>`;
-    if(panel&&panel.venue===v)h+=renderPanel();
+    if(panel&&panel.venue)h+=renderPanel();
+  }else{
+    for(const v of venues){
+      const md=meetingDay(v,selDate);h+=`<div class="venue"><span>${v}${md?`<span class="meetday">${md}日目</span>`:""}</span></div><div class="grid">`;
+      for(let r=1;r<=12;r++)h+=raceBtn(v,r);
+      h+=`</div>`;
+      if(panel&&panel.venue===v)h+=renderPanel();
+    }
   }
   h+=`<div style="margin-top:10px"><button class="pill" data-act="amountOnly">レースを選ばず金額だけ記録</button></div>`;
   if(panel&&!panel.venue)h+=renderPanel();
@@ -124,11 +165,22 @@ function render(){
   h+=renderBetTypes();
   h+=renderHistory();
   h+=renderCharts();
-  h+=footer();
   app.innerHTML=h;bind();
 }
-function footer(){
-  return `<div class="foot"><button data-act="export">JSON書き出し</button><button data-act="import">JSON読み込み</button><button data-act="rename">名前を変更</button><button data-act="deleteAll" style="color:#dc2626">全データ削除</button></div>`;
+function renderSettings(){
+  const st=state.settings;
+  const tabNames=[...state.people,"全員","複勝コロ"];
+  let h=`<h2>設定</h2><div class="card settings">`;
+  h+=`<div class="setlabel">収支のデフォルト表示</div><div class="chips">${PERIODS.map(x=>`<button class="chip ${st.defaultPeriod===x?"on":""}" data-set-period="${x}">${x}</button>`).join("")}</div>`;
+  h+=`<div class="setlabel">開いた時のタブ</div><div class="chips">${tabNames.map((t,i)=>`<button class="chip ${st.defaultTab===i?"on":""}" data-set-tab="${i}">${esc(t)}</button>`).join("")}</div>`;
+  h+=`<div class="setlabel">開催場所とレースの表示</div><div class="chips">${["横型","縦型"].map(x=>`<button class="chip ${st.raceLayout===x?"on":""}" data-set-layout="${x}">${x}</button>`).join("")}</div>`;
+  h+=`<div class="setlabel">データ</div><div class="setbtns">
+    <button data-act="rename">名前を変更</button>
+    <button data-act="export">JSON書き出し</button>
+    <button data-act="import">JSON読み込み</button>
+    <button data-act="deleteAll" style="color:#dc2626">全データ削除</button></div>`;
+  h+=`</div><div style="margin-top:12px"><button class="pill on" data-act="settingsClose">戻る</button></div>`;
+  return h;
 }
 function renderPanel(){
   const p=panel;
@@ -310,7 +362,10 @@ function openPanel(venue,race){
   errMsg="";render();
 }
 function bind(){
-  document.querySelectorAll("[data-tab]").forEach(el=>el.onclick=()=>{tab=+el.dataset.tab;panel=null;render()});
+  document.querySelectorAll("[data-tab]").forEach(el=>el.onclick=()=>{tab=+el.dataset.tab;settingsOpen=false;panel=null;render()});
+  document.querySelectorAll("[data-set-period]").forEach(el=>el.onclick=()=>{state.settings.defaultPeriod=el.dataset.setPeriod;save();render()});
+  document.querySelectorAll("[data-set-tab]").forEach(el=>el.onclick=()=>{state.settings.defaultTab=+el.dataset.setTab;save();render()});
+  document.querySelectorAll("[data-set-layout]").forEach(el=>el.onclick=()=>{state.settings.raceLayout=el.dataset.setLayout;save();render()});
   const di=$("#dateInput");if(di)di.onchange=()=>{selDate=di.value;panel=null;render()};
   document.querySelectorAll("[data-race]").forEach(el=>el.onclick=()=>{const[v,r]=el.dataset.race.split("|");openPanel(v,+r)});
   document.querySelectorAll("[data-cal]").forEach(el=>el.onclick=()=>{selDate=el.dataset.cal;calMonth=selDate.slice(0,7);panel=null;render();window.scrollTo(0,0)});
@@ -347,7 +402,9 @@ function bind(){
   document.querySelectorAll("[data-pend-miss]").forEach(el=>el.onclick=()=>{const b=state.bets.find(x=>x.id===el.dataset.pendMiss);if(b){b.payout=0;save();render()}});
   document.querySelectorAll("[data-act]").forEach(el=>el.onclick=()=>{
     const a=el.dataset.act;
-    if(a==="prev"){selDate=addDays(selDate,-1);panel=null;render()}
+    if(a==="settings"){settingsOpen=!settingsOpen;panel=null;render()}
+    else if(a==="settingsClose"){settingsOpen=false;render()}
+    else if(a==="prev"){selDate=addDays(selDate,-1);panel=null;render()}
     else if(a==="next"){selDate=addDays(selDate,1);panel=null;render()}
     else if(a==="today"){selDate=todayStr();panel=null;render()}
     else if(a==="summary"){summaryOpen=!summaryOpen;render()}
@@ -373,8 +430,8 @@ function bind(){
     else if(a==="deleteAll"){
       if(!confirm("全てのデータを削除する？\n記録・複勝コロ・名前・開催場の変更がすべて消えるよ。\nJSON書き出しは済んでる？"))return;
       if(!confirm("本当に削除する？この操作は戻せないよ。"))return;
-      state={people:["1人目","2人目","3人目"],bets:[],korogashi:[],venueOverrides:{},lastBetType:"ワイド"};
-      save();tab=0;selDate=todayStr();panel=null;venueEdit=false;calMonth=null;errMsg="";render();
+      state=freshState();
+      save();tab=0;settingsOpen=false;selDate=todayStr();panel=null;venueEdit=false;calMonth=null;errMsg="";render();
     }
     else if(a==="koroStart"){
       const v=Number($("#koroStart").value);if(!v||v%100)return;
@@ -411,7 +468,11 @@ $("#importFile").addEventListener("change",e=>{
     const data=JSON.parse(t),s=data.state||data;
     if(!s||!Array.isArray(s.bets)||!Array.isArray(s.people))throw new Error("形式が違うよ");
     if(!confirm("いまのデータを読み込んだ内容で置き換える？"))return;
-    state={people:s.people.slice(0,3),bets:s.bets,korogashi:s.korogashi||[],venueOverrides:s.venueOverrides||{},lastBetType:s.lastBetType||"ワイド"};
+    const people=s.people.slice(0,3);while(people.length<3)people.push((people.length+1)+"人目");
+    state={people,bets:s.bets,korogashi:Array.isArray(s.korogashi)?s.korogashi:[],
+      venueOverrides:(s.venueOverrides&&typeof s.venueOverrides==="object")?s.venueOverrides:{},
+      lastBetType:s.lastBetType||"ワイド",
+      settings:s.settings?normalizeSettings(s.settings):state.settings};
     save();panel=null;render();
   }).catch(()=>alert("読み込めなかったよ"));
   e.target.value="";

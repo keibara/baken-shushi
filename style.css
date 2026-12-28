@@ -105,3 +105,12 @@ html,body{overscroll-behavior-y:none}
 body{-webkit-tap-highlight-color:transparent}
 main{opacity:1}
 #pullRefresh{position:fixed;top:0;left:50%;transform:translate(-50%,-44px);visibility:hidden;background:#1c3d63;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:7px 14px;z-index:50;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.venuecols{display:grid;gap:6px;margin-top:6px}
+.venuecol{display:flex;flex-direction:column;gap:6px;min-width:0}
+.venuehead{font-size:14px;font-weight:700;text-align:center;padding:2px 0}
+.venuehead .meetday{margin-left:4px;padding:1px 6px;font-size:11px}
+.venuecol .race{width:100%}
+.settings .setlabel{font-size:13px;font-weight:700;margin:12px 0 2px}
+.settings .setlabel:first-child{margin-top:0}
+.setbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.setbtns button{border-radius:999px;padding:10px 0;font-size:13px}
