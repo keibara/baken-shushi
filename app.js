@@ -1,0 +1,337 @@
+"use strict";
+const FALLBACK_SCHEDULE={"2026-12-26":["中山","阪神"],"2026-12-27":["中山","阪神"],"2027-01-04":["中山","京都"],"2027-01-05":["中山","京都"],"2027-01-09":["中山","京都"],"2027-01-10":["中山","京都"],"2027-01-11":["中山","京都"],"2027-01-16":["中山","京都"],"2027-01-17":["中山","京都"],"2027-01-23":["中山","京都","小倉"],"2027-01-24":["中山","京都","小倉"],"2027-01-30":["東京","京都","小倉"],"2027-01-31":["東京","京都","小倉"],"2027-02-06":["東京","京都","小倉"],"2027-02-07":["東京","京都","小倉"],"2027-02-13":["東京","京都","小倉"],"2027-02-14":["東京","京都","小倉"],"2027-02-20":["東京","阪神","小倉"],"2027-02-21":["東京","阪神","小倉"],"2027-02-27":["中山","阪神","小倉"],"2027-02-28":["中山","阪神","小倉"],"2027-03-06":["中山","阪神"],"2027-03-07":["中山","阪神"],"2027-03-08":["中山","阪神"],"2027-03-13":["中山","中京","阪神"],"2027-03-14":["中山","中京","阪神"],"2027-03-20":["中京","阪神"],"2027-03-21":["中山","阪神"],"2027-03-22":["中山","中京"],"2027-03-27":["中山","中京","阪神"],"2027-03-28":["中山","中京","阪神"],"2027-04-03":["中山","阪神"],"2027-04-04":["中山","阪神"],"2027-04-10":["福島","中山","阪神"],"2027-04-11":["福島","中山","阪神"],"2027-04-17":["福島","中山","阪神"],"2027-04-18":["福島","中山","阪神"],"2027-04-24":["福島","東京","阪神"],"2027-04-25":["福島","東京","阪神"],"2027-05-01":["新潟","東京","京都"],"2027-05-02":["新潟","東京","京都"],"2027-05-08":["新潟","東京","京都"],"2027-05-09":["新潟","東京","京都"],"2027-05-15":["新潟","東京","京都"],"2027-05-16":["新潟","東京","京都"],"2027-05-22":["新潟","東京","京都"],"2027-05-23":["新潟","東京","京都"],"2027-05-29":["東京","京都"],"2027-05-30":["東京","京都"],"2027-06-05":["函館","東京","阪神"],"2027-06-06":["函館","東京","阪神"],"2027-06-12":["函館","東京","阪神"],"2027-06-13":["函館","東京","阪神"],"2027-06-19":["函館","東京","阪神"],"2027-06-20":["函館","東京","阪神"],"2027-06-26":["函館","福島","小倉"],"2027-06-27":["函館","福島","小倉"],"2027-07-03":["札幌","福島","小倉"],"2027-07-04":["札幌","福島","小倉"],"2027-07-10":["札幌","福島","小倉"],"2027-07-11":["札幌","福島","小倉"],"2027-07-17":["札幌","福島","小倉"],"2027-07-18":["札幌","福島","小倉"],"2027-07-24":["函館","新潟","中京"],"2027-07-25":["函館","新潟","中京"],"2027-07-31":["函館","新潟","中京"],"2027-08-01":["函館","新潟","中京"],"2027-08-07":["函館","新潟","中京"],"2027-08-08":["函館","新潟","中京"],"2027-08-14":["札幌","新潟","中京"],"2027-08-15":["札幌","新潟","中京"],"2027-08-21":["札幌","新潟","中京"],"2027-08-22":["札幌","新潟","中京"],"2027-08-28":["札幌","新潟","中京"],"2027-08-29":["札幌","新潟","中京"],"2027-09-04":["札幌","中山","阪神"],"2027-09-05":["札幌","中山","阪神"],"2027-09-11":["中山","阪神"],"2027-09-12":["中山","阪神"],"2027-09-18":["中山","阪神"],"2027-09-19":["中山","阪神"],"2027-09-20":["中山","阪神"],"2027-09-25":["中山","阪神"],"2027-09-26":["中山","阪神"],"2027-10-02":["東京","京都"],"2027-10-03":["東京","京都"],"2027-10-09":["東京","京都"],"2027-10-10":["東京","京都"],"2027-10-11":["東京","京都"],"2027-10-16":["新潟","東京","京都"],"2027-10-17":["新潟","東京","京都"],"2027-10-23":["新潟","東京","京都"],"2027-10-24":["新潟","東京","京都"],"2027-10-30":["東京","京都"],"2027-10-31":["東京","京都"],"2027-11-01":["東京","京都"],"2027-11-06":["福島","東京","京都"],"2027-11-07":["福島","東京","京都"],"2027-11-13":["福島","東京","京都"],"2027-11-14":["福島","東京","京都"],"2027-11-20":["福島","東京","京都"],"2027-11-21":["福島","東京","京都"],"2027-11-27":["東京","京都"],"2027-11-28":["東京","京都"],"2027-11-29":["東京","京都"],"2027-12-04":["中山","中京","阪神"],"2027-12-05":["中山","中京","阪神"],"2027-12-11":["中山","中京","阪神"],"2027-12-12":["中山","中京","阪神"],"2027-12-18":["中山","中京","阪神"],"2027-12-19":["中山","中京","阪神"],"2027-12-25":["中山","阪神"],"2027-12-26":["中山","阪神"],"2027-12-28":["中山","阪神"]};
+let SCHEDULE={...FALLBACK_SCHEDULE};
+const VENUES=["札幌","函館","福島","新潟","中山","東京","中京","京都","阪神","小倉"];
+const BET_TYPES=["単勝","複勝","枠連","馬連","ワイド","馬単","3連複","3連単","WIN5"];
+const KEY="baken-shushi-v1";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const yen=n=>(n<0?"-¥":"¥")+Math.abs(Math.round(n)).toLocaleString("ja-JP");
+const signed=n=>(n>0?"+":"")+yen(n);
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const parseDate=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const fmtDate=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const addDays=(s,n)=>{const d=parseDate(s);d.setDate(d.getDate()+n);return fmtDate(d)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+let state=load();
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.bets))return s}catch(e){}
+  return {people:["たかし","2人目","3人目"],bets:[],korogashi:[],venueOverrides:{},lastBetType:"ワイド"};
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+
+let tab=0; // 0-2 person, 3 all, 4 korogashi
+let selDate=todayStr();
+if(!SCHEDULE[selDate]){const upcoming=Object.keys(SCHEDULE).filter(d=>d>=selDate).sort()[0];if(upcoming&&selDate<"2027-01-04")selDate=upcoming}
+let summaryOpen=false;
+let panel=null; // {venue,race,person,betType,stake,payout,field,expr,editId}
+let venueEdit=false;
+let errMsg="";
+
+function venuesFor(date){
+  if(state.venueOverrides[date])return state.venueOverrides[date];
+  return SCHEDULE[date]||[];
+}
+function visibleBets(){return tab===3?state.bets:state.bets.filter(b=>b.person===tab)}
+function stats(bets){
+  const done=bets.filter(b=>b.payout!==null&&b.payout!==undefined);
+  const stake=done.reduce((a,b)=>a+b.stake,0),pay=done.reduce((a,b)=>a+b.payout,0);
+  const hits=done.filter(b=>b.payout>0).length;
+  return {stake,pay,profit:pay-stake,count:done.length,hits,
+    rate:stake?pay/stake*100:null,hitRate:done.length?hits/done.length*100:null};
+}
+function periodStats(){
+  const bets=visibleBets(),d=parseDate(selDate);
+  const monday=addDays(selDate,-((d.getDay()+6)%7));
+  const ranges={
+    "日別":[selDate,selDate],"週別":[monday,addDays(monday,6)],
+    "月別":[selDate.slice(0,8)+"01",fmtDate(new Date(d.getFullYear(),d.getMonth()+1,0))],
+    "年別":[selDate.slice(0,4)+"-01-01",selDate.slice(0,4)+"-12-31"],
+    "総合":[null,null]};
+  return Object.entries(ranges).map(([label,[a,b]])=>[label,stats(bets.filter(x=>(!a||x.date>=a)&&(!b||x.date<=b)))]);
+}
+function cls(n){return n>0?"pos":n<0?"neg":""}
+
+function render(){
+  const app=$("#app");
+  const tabs=[...state.people,"全員","複勝コロ"];
+  let h=`<div class="tabs">${tabs.map((t,i)=>`<button class="pill ${tab===i?"on":""}" data-tab="${i}">${esc(t)}</button>`).join("")}</div>`;
+  if(tab===4){app.innerHTML=h+renderKorogashi()+footer();bind();return}
+  const day=stats(visibleBets().filter(b=>b.date===selDate));
+  const pend=visibleBets().filter(b=>b.payout===null||b.payout===undefined);
+  h+=`<div class="datebar"><button data-act="prev">‹</button><input type="date" id="dateInput" value="${selDate}"><button data-act="next">›</button><button data-act="today">今日</button></div>`;
+  h+=`<button class="summary" data-act="summary">
+    <div class="lab">${selDate} の収支${pend.length?`（保留中 ${pend.length}件 ${yen(pend.reduce((a,b)=>a+b.stake,0))}）`:""}</div>
+    <div class="big num ${cls(day.profit)}">${signed(day.profit)}</div>
+    <div class="sub num">回収率 ${day.rate===null?"—":day.rate.toFixed(1)+"%"} ／ 購入 ${yen(day.stake)} ／ 払戻 ${yen(day.pay)} ／ 的中率 ${day.hitRate===null?"—":day.hitRate.toFixed(0)+"%"}</div>`;
+  if(summaryOpen){
+    h+=`<div class="periods">${periodStats().map(([l,s])=>`<div><span>${l}</span><span class="num ${cls(s.profit)}">${signed(s.profit)}（${s.rate===null?"—":s.rate.toFixed(1)+"%"}）</span></div>`).join("")}</div>`;
+  }
+  h+=`</button>`;
+  // venues & races
+  const venues=venuesFor(selDate);
+  h+=`<h2>開催場所とレース <button class="pill" data-act="venueEdit" style="float:right">開催場を変更</button></h2>`;
+  if(venueEdit){
+    h+=`<div class="venueedit">${VENUES.map(v=>`<button class="chip ${venues.includes(v)?"on":""}" data-venue-toggle="${v}">${v}</button>`).join("")}
+    <button class="chip" data-act="venueAuto">自動判定に戻す</button></div>`;
+  }
+  if(!venues.length)h+=`<div class="card">開催なし</div>`;
+  for(const v of venues){
+    h+=`<div class="venue"><span>${v}</span></div><div class="grid">`;
+    for(let r=1;r<=12;r++){
+      const bs=visibleBets().filter(b=>b.date===selDate&&b.venue===v&&b.race===r);
+      const s=stats(bs),p=bs.filter(b=>b.payout==null).length;
+      const label=bs.length?(p&&!s.count?"保留中":signed(s.profit)):"未入力";
+      const sel=panel&&panel.venue===v&&panel.race===r;
+      h+=`<button class="race ${sel?"sel":""}" data-race="${v}|${r}">${r}R<small class="num ${bs.length?cls(s.profit):""}">${label}</small></button>`;
+    }
+    h+=`</div>`;
+    if(panel&&panel.venue===v)h+=renderPanel();
+  }
+  h+=`<div style="margin-top:10px"><button class="pill" data-act="amountOnly">レースを選ばず金額だけ記録</button></div>`;
+  if(panel&&!panel.venue)h+=renderPanel();
+  // pending
+  const pendAll=visibleBets().filter(b=>b.payout==null).sort((a,b)=>a.date<b.date?-1:1);
+  if(pendAll.length){
+    h+=`<h2>保留中 ${pendAll.length}件（購入 ${yen(pendAll.reduce((a,b)=>a+b.stake,0))}）</h2><div class="card">`;
+    for(const b of pendAll){
+      h+=`<div class="row"><span>${b.date.slice(5)} ${esc(b.venue||"")} ${b.race?b.race+"R":""} ${esc(b.betType)}<br><span class="mini num">購入 ${yen(b.stake)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
+      <span><input type="number" inputmode="numeric" placeholder="払戻" id="pend-${b.id}" style="width:90px">
+      <button class="pill" data-pend-settle="${b.id}">確定</button>
+      <button class="pill" data-pend-miss="${b.id}" style="color:#dc2626">外れ</button></span></div>`;
+    }
+    h+=`</div>`;
+  }
+  h+=renderCalendar();
+  h+=renderBetTypes();
+  h+=renderHistory();
+  h+=footer();
+  app.innerHTML=h;bind();
+}
+function footer(){
+  return `<div class="foot"><button data-act="export">JSON書き出し</button><button data-act="import">JSON読み込み</button><button data-act="rename">名前を変更</button></div>`;
+}
+function renderPanel(){
+  const p=panel;
+  const existing=p.venue?state.bets.filter(b=>b.date===selDate&&b.venue===p.venue&&b.race===p.race&&(tab===3||b.person===tab)):[];
+  let h=`<div class="card"><div style="display:flex;justify-content:space-between"><b>${p.venue?esc(p.venue)+" "+p.race+"R":"金額だけ記録"}</b><button class="pill" data-act="closePanel">閉じる</button></div>`;
+  for(const b of existing){
+    const profit=b.payout==null?null:b.payout-b.stake;
+    h+=`<div class="row"><span>${esc(b.betType)} <span class="mini num">購入 ${yen(b.stake)} → 払戻 ${b.payout==null?"保留中":yen(b.payout)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
+    <span class="num ${profit===null?"":cls(profit)}">${profit===null?"":signed(profit)}</span></div>
+    <div style="display:flex;gap:6px;padding-bottom:6px">
+      <button class="pill" data-edit="${b.id}">編集</button>
+      ${b.payout==null?"":`<button class="pill" data-unsettle="${b.id}">保留に戻す</button>`}
+      <button class="pill" data-del="${b.id}" style="color:#dc2626">削除</button></div>`;
+  }
+  h+=`<div class="chips">${state.people.map((n,i)=>`<button class="chip ${p.person===i?"on":""}" data-person="${i}">${esc(n)}</button>`).join("")}</div>`;
+  h+=`<div class="chips">${BET_TYPES.map(t=>`<button class="chip ${p.betType===t?"on":""}" data-bettype="${t}">${t}</button>`).join("")}</div>`;
+  const amt=v=>v===""||v===null?"未入力":yen(Number(v));
+  h+=`<div class="calc">
+    <button class="${p.field==="stake"?"on":""}" data-field="stake"><div class="lab">購入金額${p.field==="stake"?"・入力中":""}</div><div class="amt num">${amt(p.stake)}</div></button>
+    <button class="${p.field==="payout"?"on":""}" data-field="payout"><div class="lab">払戻金額${p.field==="payout"?"・入力中":""}</div><div class="amt num">${amt(p.payout)}</div></button></div>`;
+  h+=`<div class="quick">${[500,1500,2000].map(n=>`<button data-quick="${n}">${n.toLocaleString()}</button>`).join("")}<button data-act="clear">クリア</button></div>`;
+  h+=`<div class="keys">${[1,2,3,4,5,6,7,8,9,"00",0,"⌫"].map(k=>`<button data-key="${k}">${k}</button>`).join("")}</div>`;
+  h+=`<div class="ops"><button data-op="*">×</button><button data-op="+">＋</button><button data-act="nextField">＝次へ</button><button data-act="closePanel" style="background:#eceff3;color:#1a1d21">閉じる</button></div>`;
+  h+=`<div class="err">${esc(errMsg)}</div>`;
+  h+=`<div class="actions"><button class="miss" data-act="miss">外れで確定</button><button class="pendingbtn" data-act="pending">保留中へ</button><button class="primary" data-act="record">記録する</button></div>`;
+  h+=`</div>`;
+  return h;
+}
+function renderCalendar(){
+  const d=parseDate(selDate),y=d.getFullYear(),m=d.getMonth();
+  const first=new Date(y,m,1),startOffset=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+  let h=`<h2>カレンダー ${y}年${m+1}月</h2><div class="cal">${["月","火","水","木","金","土","日"].map(x=>`<div class="dow">${x}</div>`).join("")}`;
+  for(let i=0;i<startOffset;i++)h+=`<div></div>`;
+  for(let day=1;day<=days;day++){
+    const ds=fmtDate(new Date(y,m,day));
+    const s=stats(visibleBets().filter(b=>b.date===ds));
+    const has=venuesFor(ds).length>0;
+    h+=`<button data-cal="${ds}" class="${ds===todayStr()?"today":""} ${ds===selDate?"sel":""}" style="${has?"":"opacity:.45"}">${day}<small class="num ${cls(s.profit)}">${s.count?signed(s.profit):has?venuesFor(ds).join("・"):""}</small></button>`;
+  }
+  return h+`</div>`;
+}
+function renderBetTypes(){
+  const bets=visibleBets();
+  let h=`<details class="box"><summary>券種別記録</summary>`;
+  for(const t of BET_TYPES){
+    const s=stats(bets.filter(b=>b.betType===t));
+    if(!s.count)continue;
+    h+=`<div class="row"><span>${t}</span><span class="num">購入 ${yen(s.stake)} ／ 回収率 ${s.rate===null?"—":s.rate.toFixed(1)+"%"} ／ <span class="${cls(s.profit)}">${signed(s.profit)}</span></span></div>`;
+  }
+  return h+`</details>`;
+}
+function renderHistory(){
+  const bets=[...visibleBets()].sort((a,b)=>a.date<b.date?1:-1);
+  let h=`<details class="box"><summary>全履歴 ${bets.length}件</summary>`;
+  let last="";
+  for(const b of bets){
+    if(b.date!==last){last=b.date;h+=`<div class="mini" style="margin-top:8px">${b.date}</div>`}
+    const profit=b.payout==null?null:b.payout-b.stake;
+    h+=`<div class="row"><span>${esc(b.venue||"")} ${b.race?b.race+"R":""} ${esc(b.betType)}<br><span class="mini num">購入 ${yen(b.stake)} → 払戻 ${b.payout==null?"保留中":yen(b.payout)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
+    <span class="num ${profit===null?"":cls(profit)}">${profit===null?"":signed(profit)}</span></div>`;
+  }
+  return h+`</details>`;
+}
+function renderKorogashi(){
+  let h=`<h2>複勝コロ</h2>`;
+  const active=state.korogashi.find(r=>!r.finished);
+  if(!active){
+    h+=`<div class="card"><div class="row"><span>開始額</span><span><input type="number" id="koroStart" value="1000" step="100"> <button class="pill on" data-act="koroStart">始める</button></span></div></div>`;
+  }else{
+    const step=active.steps[active.steps.length-1];
+    h+=`<div class="card">
+      <div class="row"><span>開始額</span><span class="num">${yen(active.start)}</span></div>
+      <div class="row"><span>確保分</span><span class="num">${yen(active.reserved||0)}</span></div>
+      <div class="row"><span>${active.steps.length}回目 購入金額</span><span class="num"><b>${yen(step.stake)}</b></span></div>
+      <div class="row"><span>払戻</span><span><input type="number" id="koroPay" placeholder="払戻">
+      <button class="pill on" data-act="koroSettle">確定</button>
+      <button class="pill" data-act="koroMiss" style="color:#dc2626">外れ</button></span></div>
+      <div class="row"><span></span><span><button class="pill" data-act="koroCashout">ここでやめる</button>
+      <button class="pill" data-act="koroDelete" style="color:#dc2626">削除</button></span></div>
+      ${active.steps.map((s,i)=>`<div class="row"><span class="mini">${i+1}回目</span><span class="num mini">購入 ${yen(s.stake)} → ${s.payout==null?"未確定":yen(s.payout)}</span></div>`).join("")}
+    </div>`;
+  }
+  const done=state.korogashi.filter(r=>r.finished);
+  if(done.length){
+    h+=`<details class="box"><summary>ころがし履歴 ${done.length}件</summary>${done.map(r=>`<div class="row"><span class="mini">${r.date} 開始 ${yen(r.start)}・${r.steps.length}回</span><span class="num ${cls((r.finalAmount||0)-r.start)}">${yen(r.finalAmount||0)}</span></div>`).join("")}</details>`;
+  }
+  return h;
+}
+function evalExpr(expr){
+  if(!/^[0-9+*]+$/.test(expr))return null;
+  try{const v=Function('"use strict";return('+expr+")")();return Number.isFinite(v)?Math.round(v):null}catch(e){return null}
+}
+function commitPanel(mode){
+  const p=panel;
+  const stake=evalExpr(String(p.stake||""));
+  if(!stake||stake<=0||stake%100!==0){errMsg="購入金額は100円単位で入れてね";render();return}
+  let payout=null;
+  if(mode==="miss")payout=0;
+  else if(mode==="record"){
+    if(p.payout===""||p.payout===null){errMsg="払戻を入れるか「保留中へ」だよ";render();return}
+    payout=evalExpr(String(p.payout));if(payout===null||payout<0){errMsg="払戻を確認してね";render();return}
+  }
+  const rec={id:p.editId||uid(),person:p.person,date:selDate,venue:p.venue||"",race:p.race||null,betType:p.betType,stake,payout};
+  if(p.editId){const i=state.bets.findIndex(b=>b.id===p.editId);if(i>=0)state.bets[i]={...state.bets[i],...rec}}
+  else state.bets.push(rec);
+  state.lastBetType=p.betType;errMsg="";save();
+  panel={...p,stake:"",payout:"",field:"stake",editId:null};
+  render();
+}
+function openPanel(venue,race){
+  panel={venue,race,person:tab<3?tab:0,betType:state.lastBetType||"ワイド",stake:"",payout:"",field:"stake",editId:null};
+  errMsg="";render();
+}
+function bind(){
+  document.querySelectorAll("[data-tab]").forEach(el=>el.onclick=()=>{tab=+el.dataset.tab;panel=null;render()});
+  const di=$("#dateInput");if(di)di.onchange=()=>{selDate=di.value;panel=null;render()};
+  document.querySelectorAll("[data-race]").forEach(el=>el.onclick=()=>{const[v,r]=el.dataset.race.split("|");openPanel(v,+r)});
+  document.querySelectorAll("[data-cal]").forEach(el=>el.onclick=()=>{selDate=el.dataset.cal;panel=null;render();window.scrollTo(0,0)});
+  document.querySelectorAll("[data-venue-toggle]").forEach(el=>el.onclick=()=>{
+    const cur=[...venuesFor(selDate)],v=el.dataset.venueToggle;
+    state.venueOverrides[selDate]=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v].sort((a,b)=>VENUES.indexOf(a)-VENUES.indexOf(b));
+    save();render();
+  });
+  document.querySelectorAll("[data-person]").forEach(el=>el.onclick=()=>{panel.person=+el.dataset.person;render()});
+  document.querySelectorAll("[data-bettype]").forEach(el=>el.onclick=()=>{panel.betType=el.dataset.bettype;state.lastBetType=panel.betType;save();render()});
+  document.querySelectorAll("[data-field]").forEach(el=>el.onclick=()=>{panel.field=el.dataset.field;render()});
+  document.querySelectorAll("[data-quick]").forEach(el=>el.onclick=()=>{panel[panel.field]=el.dataset.quick;render()});
+  document.querySelectorAll("[data-key]").forEach(el=>el.onclick=()=>{
+    const k=el.dataset.key;let v=String(panel[panel.field]||"");
+    panel[panel.field]=k==="⌫"?v.slice(0,-1):v+k;render();
+  });
+  document.querySelectorAll("[data-op]").forEach(el=>el.onclick=()=>{panel[panel.field]=String(panel[panel.field]||"")+el.dataset.op;render()});
+  document.querySelectorAll("[data-edit]").forEach(el=>el.onclick=()=>{
+    const b=state.bets.find(x=>x.id===el.dataset.edit);if(!b)return;
+    panel={venue:b.venue,race:b.race,person:b.person,betType:b.betType,stake:String(b.stake),payout:b.payout==null?"":String(b.payout),field:"stake",editId:b.id};
+    selDate=b.date;render();
+  });
+  document.querySelectorAll("[data-del]").forEach(el=>el.onclick=()=>{if(confirm("削除する？")){state.bets=state.bets.filter(b=>b.id!==el.dataset.del);save();render()}});
+  document.querySelectorAll("[data-unsettle]").forEach(el=>el.onclick=()=>{const b=state.bets.find(x=>x.id===el.dataset.unsettle);if(b){b.payout=null;save();render()}});
+  document.querySelectorAll("[data-pend-settle]").forEach(el=>el.onclick=()=>{
+    const b=state.bets.find(x=>x.id===el.dataset.pendSettle),inp=$("#pend-"+b.id);
+    const v=Number(inp.value);if(inp.value===""||!(v>=0))return;b.payout=v;save();render();
+  });
+  document.querySelectorAll("[data-pend-miss]").forEach(el=>el.onclick=()=>{const b=state.bets.find(x=>x.id===el.dataset.pendMiss);if(b){b.payout=0;save();render()}});
+  document.querySelectorAll("[data-act]").forEach(el=>el.onclick=()=>{
+    const a=el.dataset.act;
+    if(a==="prev"){selDate=addDays(selDate,-1);panel=null;render()}
+    else if(a==="next"){selDate=addDays(selDate,1);panel=null;render()}
+    else if(a==="today"){selDate=todayStr();panel=null;render()}
+    else if(a==="summary"){summaryOpen=!summaryOpen;render()}
+    else if(a==="venueEdit"){venueEdit=!venueEdit;render()}
+    else if(a==="venueAuto"){delete state.venueOverrides[selDate];save();venueEdit=false;render()}
+    else if(a==="amountOnly")openPanel("",null);
+    else if(a==="closePanel"){panel=null;errMsg="";render()}
+    else if(a==="clear"){panel[panel.field]="";render()}
+    else if(a==="nextField"){
+      const v=evalExpr(String(panel[panel.field]||""));
+      if(v!==null)panel[panel.field]=String(v);
+      panel.field=panel.field==="stake"?"payout":"stake";render();
+    }
+    else if(a==="miss")commitPanel("miss");
+    else if(a==="pending")commitPanel("pending");
+    else if(a==="record")commitPanel("record");
+    else if(a==="export")exportJSON();
+    else if(a==="import")$("#importFile").click();
+    else if(a==="rename"){
+      for(let i=0;i<3;i++){const n=prompt((i+1)+"人目の名前",state.people[i]);if(n)state.people[i]=n}
+      save();render();
+    }
+    else if(a==="koroStart"){
+      const v=Number($("#koroStart").value);if(!v||v%100)return;
+      state.korogashi.push({id:uid(),date:todayStr(),start:v,reserved:0,finished:false,steps:[{stake:v,payout:null}]});
+      save();render();
+    }
+    else if(a==="koroSettle"||a==="koroMiss"){
+      const run=state.korogashi.find(r=>!r.finished);if(!run)return;
+      const pay=a==="koroMiss"?0:Number($("#koroPay").value);
+      if(a==="koroSettle"&&($("#koroPay").value===""||!(pay>=0)))return;
+      const step=run.steps[run.steps.length-1];step.payout=pay;
+      if(pay<100){run.finished=true;run.finalAmount=(run.reserved||0)+pay}
+      else{const next=Math.floor(pay/100)*100;run.reserved=(run.reserved||0)+(pay-next);run.steps.push({stake:next,payout:null})}
+      save();render();
+    }
+    else if(a==="koroCashout"){
+      const run=state.korogashi.find(r=>!r.finished);if(!run)return;
+      const step=run.steps[run.steps.length-1];
+      run.finished=true;run.finalAmount=(run.reserved||0)+step.stake;save();render();
+    }
+    else if(a==="koroDelete"){
+      if(confirm("削除する？")){state.korogashi=state.korogashi.filter(r=>r.finished);save();render()}
+    }
+  });
+}
+function exportJSON(){
+  const blob=new Blob([JSON.stringify({app:"baken-shushi",version:1,exportedAt:new Date().toISOString(),state},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="baken-shushi-"+todayStr()+".json";a.click();URL.revokeObjectURL(a.href);
+}
+$("#importFile").addEventListener("change",e=>{
+  const f=e.target.files[0];if(!f)return;
+  f.text().then(t=>{
+    const data=JSON.parse(t),s=data.state||data;
+    if(!s||!Array.isArray(s.bets)||!Array.isArray(s.people))throw new Error("形式が違うよ");
+    if(!confirm("いまのデータを読み込んだ内容で置き換える？"))return;
+    state={people:s.people.slice(0,3),bets:s.bets,korogashi:s.korogashi||[],venueOverrides:s.venueOverrides||{},lastBetType:s.lastBetType||"ワイド"};
+    save();panel=null;render();
+  }).catch(()=>alert("読み込めなかったよ"));
+  e.target.value="";
+});
+async function loadSchedule(){
+  try{
+    const res=await fetch("schedule.json",{cache:"no-store"});
+    if(!res.ok)throw new Error(res.status);
+    const data=await res.json();
+    const sched=data.schedule||data;
+    if(sched&&Object.keys(sched).length>=50){
+      SCHEDULE={...FALLBACK_SCHEDULE,...sched};
+      if(!SCHEDULE[selDate]&&selDate<todayStr()){}
+      render();
+    }
+  }catch(e){/* 内蔵データで続行 */}
+}
+render();
+loadSchedule();
