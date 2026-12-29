@@ -13,6 +13,7 @@ const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMo
 const parseDate=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
 const fmtDate=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const addDays=(s,n)=>{const d=parseDate(s);d.setDate(d.getDate()+n);return fmtDate(d)};
+const jpDate=s=>{const d=parseDate(s);return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日（"+"日月火水木金土"[d.getDay()]+"）"};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 const PERIODS=["日別","週別","月別","年別","総合"];
@@ -95,7 +96,7 @@ function summaryLabel(period){
   if(period==="月別")return d.getFullYear()+"年"+(d.getMonth()+1)+"月 の収支（月別）";
   if(period==="年別")return d.getFullYear()+"年 の収支（年別）";
   if(period==="総合")return "総合収支";
-  return selDate+" の収支";
+  return jpDate(selDate)+"の収支";
 }
 function render(){
   const app=$("#app");
@@ -114,10 +115,10 @@ function render(){
     h+=`<div class="periods">${periods.map(([l,s])=>`<div><span>${l}</span><span class="num ${cls(s.profit)}">${signed(s.profit)}（${s.rate===null?"—":s.rate.toFixed(1)+"%"}）</span></div>`).join("")}</div>`;
   }
   h+=`</button>`;
-  h+=`<div class="datebar"><button data-act="prev">‹</button><input type="date" id="dateInput" value="${selDate}"><button data-act="next">›</button><button data-act="today">今日</button></div>`;
+  h+=`<div class="datebar"><button data-act="prev">‹</button><label class="datefield"><span>${jpDate(selDate)}</span><input type="date" id="dateInput" value="${selDate}" aria-label="日付"></label><button data-act="next">›</button><button data-act="today">今日</button></div>`;
   // venues & races
   const venues=venuesFor(selDate);
-  h+=`<h2>開催場所とレース <button class="pill" data-act="venueEdit" style="float:right">開催場を変更</button></h2>`;
+  h+=`<h2>開催場所とレース <button class="venueeditbtn" data-act="venueEdit">開催場を変更</button></h2>`;
   if(venueEdit){
     h+=`<div class="venueedit">${VENUES.map(v=>`<button class="chip ${venues.includes(v)?"on":""}" data-venue-toggle="${v}">${v}</button>`).join("")}
     <button class="chip" data-act="venueAuto">自動判定に戻す</button></div>`;
@@ -129,15 +130,16 @@ function render(){
     const label=bs.length?(p&&!s.count?"保留中":signed(s.profit)):"未入力";
     const stakeTotal=bs.reduce((a,b)=>a+b.stake,0);
     const sel=panel&&panel.venue===v&&panel.race===r;
+    const stateCls=bs.length?"filled":"uninput";
     if(compact){
       const main=bs.length&&s.count?`<span class="num profit ${cls(s.profit)}">${label}</span>`:`<span class="muted">${label}</span>`;
-      return `<button class="race compact ${sel?"sel":""}" data-race="${v}|${r}" aria-label="${v} ${r}R">${main}${bs.length?`<small class="num stake">購入 ${yen(stakeTotal)}</small>`:""}</button>`;
+      return `<button class="race compact ${stateCls} ${sel?"sel":""}" data-race="${v}|${r}" aria-label="${v} ${r}R">${main}${bs.length?`<small class="num stake">購入 ${yen(stakeTotal)}</small>`:""}</button>`;
     }
-    return `<button class="race ${sel?"sel":""}" data-race="${v}|${r}">${r}R<small class="num ${bs.length&&s.count?cls(s.profit):""}">${label}</small>${bs.length?`<small class="num stake">購入 ${yen(stakeTotal)}</small>`:""}</button>`;
+    return `<button class="race ${stateCls} ${sel?"sel":""}" data-race="${v}|${r}">${r}R<small class="num ${bs.length&&s.count?cls(s.profit):""}">${label}</small>${bs.length?`<small class="num stake">購入 ${yen(stakeTotal)}</small>`:""}</button>`;
   };
   if(state.settings.raceLayout==="縦型"&&venues.length){
     /* 縦型: 左にレース番号列、場ごとの列に低いボックス（開催数で列幅が変わる） */
-    h+=`<div class="venuegrid" style="grid-template-columns:34px repeat(${venues.length},1fr)">`;
+    h+=`<div class="venuegrid" style="grid-template-columns:34px repeat(${venues.length},minmax(0,1fr))">`;
     h+=`<div></div>`+venues.map(v=>{const md=meetingDay(v,selDate);
       return `<div class="venuehead">${v}${md?`<span class="meetday">${md}日目</span>`:""}</div>`}).join("");
     for(let r=1;r<=12;r++){

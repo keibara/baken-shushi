@@ -7,7 +7,8 @@ button{font:inherit;border:0;cursor:pointer;background:#eceff3;color:#1a1d21}
 .pill{border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}
 .pill.on{background:#1e56a8;color:#fff;font-weight:700}
 .datebar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.datebar input{flex:1;font:inherit;font-size:14px;padding:7px 10px;border:1px solid #e2e5ea;border-radius:10px;background:#fff}
+.datefield{flex:1;position:relative;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;padding:8px 10px;border:1px solid #e2e5ea;border-radius:12px;background:#fff;min-width:0;white-space:nowrap}
+.datefield input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font:inherit}
 .datebar button{border-radius:10px;padding:7px 12px}
 .summary{background:#1c3d63;color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px;width:100%;text-align:left}
 .summary .lab{font-size:12px;opacity:.85}
@@ -17,15 +18,19 @@ button{font:inherit;border:0;cursor:pointer;background:#eceff3;color:#1a1d21}
 .summary .pos{color:#86efac}.summary .neg{color:#fca5a5}
 .periods{margin-top:10px;border-top:1px solid rgba(255,255,255,.25);padding-top:8px;display:grid;gap:4px;font-size:13px}
 .periods div{display:flex;justify-content:space-between}
-h2{font-size:15px;margin:14px 0 8px}
+h2{font-size:15px;margin:14px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.venueeditbtn{background:transparent;color:#8a919c;font-size:11px;font-weight:400;padding:2px 0;white-space:nowrap}
 .venue{font-size:15px;font-weight:700;margin:12px 0 6px;display:flex;justify-content:space-between;align-items:center}
 .venue button{font-size:12px;border-radius:999px;padding:4px 10px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.race{background:#fff;border:1px solid #e2e5ea;border-radius:12px;padding:9px 2px;text-align:center;font-size:13px;min-height:66px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+.race{background:#fff;border:1px solid #e2e5ea;border-radius:12px;padding:9px 2px;text-align:center;font-size:13px;min-height:66px;width:100%;min-width:0}
+.race.uninput{background:#eef0f3;border-color:transparent;color:#b6bcc6}
+.race.uninput small{color:#b6bcc6}
+.race.filled{background:#fff}
 .race small{display:block;font-size:11px;color:#6b7280;margin-top:2px}
 .race small.pos{color:#15803d;font-weight:700}
 .race small.neg{color:#dc2626;font-weight:700}
-.race small.stake{color:#6b7280}
+.race small.stake{color:#8a919c}
 .race.sel{border:2px solid #1e56a8;background:#eaf1fb;font-weight:700;padding:8px 2px}
 .card{background:#fff;border:1px solid #e2e5ea;border-radius:16px;padding:12px;margin-top:10px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #e2e5ea}
@@ -115,12 +120,13 @@ main{opacity:1}
 .setbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .setbtns button{border-radius:999px;padding:10px 0;font-size:13px}
 
-.venuegrid{display:grid;gap:6px;margin-top:6px;align-items:stretch}
+.venuegrid{display:grid;gap:6px;margin-top:6px;align-items:stretch;width:100%}
 .raceno{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
 .race.compact{min-height:46px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .race.compact .profit{font-size:13px;font-weight:700;white-space:nowrap}
 .race.compact .profit.pos{color:#15803d}
 .race.compact .profit.neg{color:#dc2626}
-.race.compact .muted{font-size:12px;color:#6b7280}
+.race.compact .muted{font-size:12px;color:#b6bcc6}
+.race.compact.filled .muted{color:#6b7280}
 .race.compact small.stake{margin-top:0;white-space:nowrap}
 .race.compact.sel{padding:4px 2px}
