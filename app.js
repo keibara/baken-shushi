@@ -45,7 +45,7 @@ function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 let tab=state.settings.defaultTab; // 0-2 person, 3 all, 4 korogashi（設定のデフォルトタブ）
 let selDate=todayStr(); // デフォルト表示日は当日（開催がない日も当日）
 let summaryOpen=false;
-let panel=null; // {venue,race,person,betType,stake,payout,field,expr,editId}
+let panel=null;let pendCalc=null; // {id,value} 保留中の払戻電卓 // {venue,race,person,betType,stake,payout,field,expr,editId}
 let venueEdit=false;
 let calMonth=null; // カレンダー表示月 "YYYY-MM"（null=選択日に追従）
 let errMsg="";
@@ -163,10 +163,15 @@ function render(){
   if(pendAll.length){
     h+=`<h2>保留中 ${pendAll.length}件（購入 ${yen(pendAll.reduce((a,b)=>a+b.stake,0))}）</h2><div class="card">`;
     for(const b of pendAll){
-      h+=`<div class="row"><span>${b.date.slice(5)} ${esc(b.venue||"")} ${b.race?b.race+"R":""} ${esc(b.betType)}<br><span class="mini num">購入 ${yen(b.stake)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
-      <span><input type="number" inputmode="numeric" placeholder="払戻" id="pend-${b.id}" style="width:90px">
-      <button class="pill" data-pend-settle="${b.id}">確定</button>
-      <button class="pill" data-pend-miss="${b.id}" style="color:#dc2626">外れ</button></span></div>`;
+      const open=pendCalc&&pendCalc.id===b.id;
+      h+=`<div class="row" data-pend-open="${b.id}" style="cursor:pointer"><span>${b.date.slice(5)} ${esc(b.venue||"")} ${b.race?b.race+"R":""} ${esc(b.betType)}<br><span class="mini num">購入 ${yen(b.stake)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
+      <span class="mini">${open?"入力中":"タップで払戻入力"}</span></div>`;
+      if(open){
+        h+=`<div class="calc"><button class="on" style="flex:1"><div class="lab">払戻金額・入力中</div><div class="amt num">${pendCalc.value===""?"未入力":yen(Number(evalExpr(pendCalc.value)??0))+(pendCalc.value.includes("*")||pendCalc.value.includes("+")?"（"+esc(pendCalc.value)+"）":"")}</div></button></div>`;
+        h+=`<div class="keys">${[1,2,3,4,5,6,7,8,9,"00",0,"⌫"].map(k=>`<button data-pend-key="${k}">${k}</button>`).join("")}</div>`;
+        h+=`<div class="ops"><button data-pend-op="*">×</button><button data-pend-op="+">＋</button><button data-pend-clear="1">クリア</button><button data-pend-close="1" style="background:#eceff3;color:#1a1d21">閉じる</button></div>`;
+        h+=`<div class="actions"><button class="miss" data-pend-miss="${b.id}">外れで確定</button><button class="primary" data-pend-settle="${b.id}">＝確定</button></div>`;
+      }
     }
     h+=`</div>`;
   }
@@ -404,11 +409,16 @@ function bind(){
   });
   document.querySelectorAll("[data-del]").forEach(el=>el.onclick=()=>{if(confirm("削除する？")){state.bets=state.bets.filter(b=>b.id!==el.dataset.del);save();render()}});
   document.querySelectorAll("[data-unsettle]").forEach(el=>el.onclick=()=>{const b=state.bets.find(x=>x.id===el.dataset.unsettle);if(b){b.payout=null;save();render()}});
+  document.querySelectorAll("[data-pend-open]").forEach(el=>el.onclick=()=>{const id=el.dataset.pendOpen;pendCalc=pendCalc&&pendCalc.id===id?null:{id,value:""};render()});
+  document.querySelectorAll("[data-pend-key]").forEach(el=>el.onclick=()=>{const k=el.dataset.pendKey;pendCalc.value=k==="⌫"?pendCalc.value.slice(0,-1):pendCalc.value+k;render()});
+  document.querySelectorAll("[data-pend-op]").forEach(el=>el.onclick=()=>{pendCalc.value+=el.dataset.pendOp;render()});
+  document.querySelectorAll("[data-pend-clear]").forEach(el=>el.onclick=()=>{pendCalc.value="";render()});
+  document.querySelectorAll("[data-pend-close]").forEach(el=>el.onclick=()=>{pendCalc=null;render()});
   document.querySelectorAll("[data-pend-settle]").forEach(el=>el.onclick=()=>{
-    const b=state.bets.find(x=>x.id===el.dataset.pendSettle),inp=$("#pend-"+b.id);
-    const v=Number(inp.value);if(inp.value===""||!(v>=0))return;b.payout=v;save();render();
+    const b=state.bets.find(x=>x.id===el.dataset.pendSettle);
+    const v=evalExpr(pendCalc?pendCalc.value:"");if(!b||v===null||v<0)return;b.payout=v;pendCalc=null;save();render();
   });
-  document.querySelectorAll("[data-pend-miss]").forEach(el=>el.onclick=()=>{const b=state.bets.find(x=>x.id===el.dataset.pendMiss);if(b){b.payout=0;save();render()}});
+  document.querySelectorAll("[data-pend-miss]").forEach(el=>el.onclick=()=>{const b=state.bets.find(x=>x.id===el.dataset.pendMiss);if(b){b.payout=0;pendCalc=null;save();render()}});
   document.querySelectorAll("[data-act]").forEach(el=>el.onclick=()=>{
     const a=el.dataset.act;
     if(a==="settings"){settingsOpen=!settingsOpen;panel=null;render()}
