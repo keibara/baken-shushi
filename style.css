@@ -35,6 +35,10 @@ h2{font-size:15px;margin:14px 0 8px;display:flex;justify-content:space-between;a
 .card{background:#fff;border:1px solid #e2e5ea;border-radius:16px;padding:12px;margin-top:10px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #e2e5ea}
 .row:last-child{border-bottom:0}
+.swipe{position:relative;overflow:hidden}
+.swipe-del{position:absolute;top:0;right:0;bottom:0;width:76px;background:#dc2626;color:#fff;font-weight:700}
+.swipe-main{position:relative;background:#fff;touch-action:pan-y;transition:transform .18s ease;cursor:pointer}
+.swipe-main .row{padding:10px 0}
 .mini{font-size:12px;color:#6b7280}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .chip{border-radius:999px;padding:5px 11px;font-size:13px}

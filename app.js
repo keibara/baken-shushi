@@ -217,12 +217,8 @@ function renderPanel(){
   let h=`<div class="card"><div style="display:flex;justify-content:space-between"><b>${p.win5?"WIN5":p.venue?esc(p.venue)+" "+p.race+"R":"金額だけ記録"}</b><button class="pill" data-act="closePanel">閉じる</button></div>`;
   for(const b of existing){
     const profit=b.payout==null?null:b.payout-b.stake;
-    h+=`<div class="row"><span>${esc(b.betType)} <span class="mini num">購入 ${yen(b.stake)} → 払戻 ${b.payout==null?"結果待ち":yen(b.payout)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
-    <span class="num ${profit===null?"":cls(profit)}">${profit===null?"":signed(profit)}</span></div>
-    <div style="display:flex;gap:6px;padding-bottom:6px">
-      <button class="pill" data-edit="${b.id}">編集</button>
-      ${b.payout==null?"":`<button class="pill" data-unsettle="${b.id}">結果待ちに戻す</button>`}
-      <button class="pill" data-del="${b.id}" style="color:#dc2626">削除</button></div>`;
+    h+=`<div class="swipe"><button class="swipe-del" data-del="${b.id}">削除</button><div class="swipe-main" data-edit="${b.id}"><div class="row"><span>${esc(b.betType)} <span class="mini num">購入 ${yen(b.stake)} → 払戻 ${b.payout==null?"結果待ち":yen(b.payout)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
+    <span class="num ${profit===null?"":cls(profit)}">${profit===null?"":signed(profit)}</span></div></div></div>`;
   }
   h+=`<div class="chips">${state.people.map((n,i)=>`<button class="chip ${p.person===i?"on":""}" data-person="${i}">${esc(n)}</button>`).join("")}</div>`;
   if(!p.win5)h+=`<div class="bettypes">${BET_TYPES.map(t=>`<button class="chip ${p.betType===t?"on":""}" data-bettype="${t}">${t}</button>`).join("")}</div>`;
@@ -421,13 +417,38 @@ function bind(){
     panel[panel.field]=k==="⌫"?v.slice(0,-1):v+k;render();
   });
   document.querySelectorAll("[data-op]").forEach(el=>el.onclick=()=>{panel[panel.field]=String(panel[panel.field]||"")+el.dataset.op;render()});
-  document.querySelectorAll("[data-edit]").forEach(el=>el.onclick=()=>{
-    const b=state.bets.find(x=>x.id===el.dataset.edit);if(!b)return;
-    panel={venue:b.venue,race:b.race,win5:b.betType==="WIN5",person:b.person,betType:b.betType,stake:String(b.stake),payout:b.payout==null?"":String(b.payout),field:"stake",editId:b.id};
-    selDate=b.date;render();
+  document.querySelectorAll("[data-edit]").forEach(el=>{
+    let sx=0,sy=0,base=0,dx=0,horiz=false,swiped=false;
+    const setX=x=>{el.style.transform=`translateX(${x}px)`};
+    el.addEventListener("touchstart",e=>{
+      const t=e.touches[0];sx=t.clientX;sy=t.clientY;dx=0;horiz=false;swiped=false;
+      base=el.classList.contains("open")?-76:0;
+      document.querySelectorAll(".swipe-main.open").forEach(o=>{if(o!==el){o.classList.remove("open");o.style.transform=""}});
+      el.style.transition="none";
+    },{passive:true});
+    el.addEventListener("touchmove",e=>{
+      const t=e.touches[0],mx=t.clientX-sx,my=t.clientY-sy;
+      if(!horiz&&Math.abs(mx)>8&&Math.abs(mx)>Math.abs(my)*1.5)horiz=true;
+      if(horiz){e.preventDefault();dx=Math.max(-76,Math.min(0,base+mx));setX(dx)}
+    },{passive:false});
+    const end=()=>{
+      el.style.transition="";
+      if(horiz&&Math.abs(dx-base)>8)swiped=true;
+      const open=dx<-38;
+      el.classList.toggle("open",open);
+      setX(open?-76:0);
+    };
+    el.addEventListener("touchend",end);
+    el.addEventListener("touchcancel",end);
+    el.onclick=()=>{
+      if(swiped){swiped=false;return}
+      if(el.classList.contains("open")){el.classList.remove("open");setX(0);return}
+      const b=state.bets.find(x=>x.id===el.dataset.edit);if(!b)return;
+      panel={venue:b.venue,race:b.race,win5:b.betType==="WIN5",person:b.person,betType:b.betType,stake:String(b.stake),payout:b.payout==null?"":String(b.payout),field:"stake",editId:b.id};
+      selDate=b.date;render();
+    };
   });
   document.querySelectorAll("[data-del]").forEach(el=>el.onclick=()=>{if(confirm("削除する？")){state.bets=state.bets.filter(b=>b.id!==el.dataset.del);save();render()}});
-  document.querySelectorAll("[data-unsettle]").forEach(el=>el.onclick=()=>{const b=state.bets.find(x=>x.id===el.dataset.unsettle);if(b){b.payout=null;save();render()}});
   document.querySelectorAll("[data-pend-open]").forEach(el=>el.onclick=()=>{const id=el.dataset.pendOpen;pendCalc=pendCalc&&pendCalc.id===id?null:{id,value:""};render()});
   document.querySelectorAll("[data-pend-key]").forEach(el=>el.onclick=()=>{const k=el.dataset.pendKey;pendCalc.value=k==="⌫"?pendCalc.value.slice(0,-1):pendCalc.value+k;render()});
   document.querySelectorAll("[data-pend-op]").forEach(el=>el.onclick=()=>{pendCalc.value+=el.dataset.pendOp;render()});
