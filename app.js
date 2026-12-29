@@ -3,7 +3,8 @@ const FALLBACK_SCHEDULE={"2026-12-05":["中山","中京","阪神"],"2026-12-06":
 let SCHEDULE={...FALLBACK_SCHEDULE};
 let MEETING_DAYS={"2026-12-26":{"中山":7,"阪神":7},"2026-12-27":{"中山":8,"阪神":8}}; // schedule.jsonのdaysで上書き（回次内の何日目）
 const VENUES=["札幌","函館","福島","新潟","中山","東京","中京","京都","阪神","小倉"];
-const BET_TYPES=["単勝","複勝","枠連","馬連","ワイド","馬単","3連複","3連単","WIN5"];
+const BET_TYPES=["単勝","複勝","枠連","馬連","ワイド","馬単","3連複","3連単"];
+const ALL_BET_TYPES=[...BET_TYPES,"WIN5"];
 const KEY="baken-shushi-v1";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -145,26 +146,40 @@ function render(){
     for(let r=1;r<=12;r++){
       h+=`<div class="raceno">${r}R</div>`;
       for(const v of venues)h+=raceBtn(v,r,true);
+      /* B案: 電卓は押したレースの行のすぐ下に開く */
+      if(panel&&!panel.win5&&panel.race===r&&venues.includes(panel.venue))
+        h+=`<div class="panelrow" style="grid-column:1/-1">${renderPanel()}</div>`;
     }
     h+=`</div>`;
-    if(panel&&panel.venue)h+=renderPanel();
   }else{
     for(const v of venues){
       const md=meetingDay(v,selDate);h+=`<div class="venue"><span>${v}${md?`<span class="meetday">${md}日目</span>`:""}</span></div><div class="grid">`;
-      for(let r=1;r<=12;r++)h+=raceBtn(v,r);
+      for(let r=1;r<=12;r++){
+        h+=raceBtn(v,r);
+        /* B案: 横型でも押したレースの行（4つごと）のすぐ下に開く */
+        if(r%4===0&&panel&&!panel.win5&&panel.venue===v&&panel.race>r-4&&panel.race<=r)
+          h+=`<div class="panelrow" style="grid-column:1/-1">${renderPanel()}</div>`;
+      }
       h+=`</div>`;
-      if(panel&&panel.venue===v)h+=renderPanel();
     }
   }
+  if(venues.length){
+    /* WIN5は独立ボックス（開催日は毎日。土曜も発売あり） */
+    const wbs=visibleBets().filter(b=>b.date===selDate&&b.betType==="WIN5");
+    const ws=stats(wbs),wp=wbs.filter(b=>b.payout==null).length;
+    const wlabel=wbs.length?(wp&&!ws.count?"結果待ち":signed(ws.profit)):"未入力";
+    h+=`<button class="win5box ${panel&&panel.win5?"sel":""}" data-act="win5"><span><b>WIN5</b></span><span class="num ${wbs.length&&ws.count?cls(ws.profit):"win5muted"}">${wlabel}${wbs.length?`<small class="num">購入 ${yen(wbs.reduce((a,b)=>a+b.stake,0))}</small>`:""}</span></button>`;
+    if(panel&&panel.win5)h+=renderPanel();
+  }
   h+=`<div style="margin-top:10px"><button class="pill" data-act="amountOnly">レースを選ばず金額だけ記録</button></div>`;
-  if(panel&&!panel.venue)h+=renderPanel();
+  if(panel&&!panel.venue&&!panel.win5)h+=renderPanel();
   // pending
   const pendAll=visibleBets().filter(b=>b.payout==null).sort((a,b)=>a.date<b.date?-1:1);
   if(pendAll.length){
     h+=`<h2>結果待ち ${pendAll.length}件（購入 ${yen(pendAll.reduce((a,b)=>a+b.stake,0))}）</h2><div class="card">`;
     for(const b of pendAll){
       const open=pendCalc&&pendCalc.id===b.id;
-      h+=`<div class="row" data-pend-open="${b.id}" style="cursor:pointer"><span>${b.date.slice(5)} ${esc(b.venue||"")} ${b.race?b.race+"R":""} ${esc(b.betType)}<br><span class="mini num">購入 ${yen(b.stake)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
+      h+=`<div class="row" data-pend-open="${b.id}" style="cursor:pointer"><span>${b.date.slice(5)} ${b.betType==="WIN5"?"WIN5":esc(b.venue||"")+" "+(b.race?b.race+"R":"")+" "+esc(b.betType)}<br><span class="mini num">購入 ${yen(b.stake)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
       <span class="mini">${open?"入力中":"タップで払戻入力"}</span></div>`;
       if(open){
         h+=`<div class="calc"><button class="on" style="flex:1"><div class="lab">払戻金額・入力中</div><div class="amt num">${pendCalc.value===""?"未入力":yen(Number(evalExpr(pendCalc.value)??0))+(pendCalc.value.includes("*")||pendCalc.value.includes("+")?"（"+esc(pendCalc.value)+"）":"")}</div></button></div>`;
@@ -198,8 +213,8 @@ function renderSettings(){
 }
 function renderPanel(){
   const p=panel;
-  const existing=p.venue?state.bets.filter(b=>b.date===selDate&&b.venue===p.venue&&b.race===p.race&&(tab===3||b.person===tab)):[];
-  let h=`<div class="card"><div style="display:flex;justify-content:space-between"><b>${p.venue?esc(p.venue)+" "+p.race+"R":"金額だけ記録"}</b><button class="pill" data-act="closePanel">閉じる</button></div>`;
+  const existing=p.win5?state.bets.filter(b=>b.date===selDate&&b.betType==="WIN5"&&(tab===3||b.person===tab)):p.venue?state.bets.filter(b=>b.date===selDate&&b.venue===p.venue&&b.race===p.race&&(tab===3||b.person===tab)):[];
+  let h=`<div class="card"><div style="display:flex;justify-content:space-between"><b>${p.win5?"WIN5":p.venue?esc(p.venue)+" "+p.race+"R":"金額だけ記録"}</b><button class="pill" data-act="closePanel">閉じる</button></div>`;
   for(const b of existing){
     const profit=b.payout==null?null:b.payout-b.stake;
     h+=`<div class="row"><span>${esc(b.betType)} <span class="mini num">購入 ${yen(b.stake)} → 払戻 ${b.payout==null?"結果待ち":yen(b.payout)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
@@ -210,7 +225,7 @@ function renderPanel(){
       <button class="pill" data-del="${b.id}" style="color:#dc2626">削除</button></div>`;
   }
   h+=`<div class="chips">${state.people.map((n,i)=>`<button class="chip ${p.person===i?"on":""}" data-person="${i}">${esc(n)}</button>`).join("")}</div>`;
-  h+=`<div class="chips">${BET_TYPES.map(t=>`<button class="chip ${p.betType===t?"on":""}" data-bettype="${t}">${t}</button>`).join("")}</div>`;
+  if(!p.win5)h+=`<div class="bettypes">${BET_TYPES.map(t=>`<button class="chip ${p.betType===t?"on":""}" data-bettype="${t}">${t}</button>`).join("")}</div>`;
   const amt=v=>v===""||v===null?"未入力":yen(Number(v));
   h+=`<div class="calc">
     <button class="${p.field==="stake"?"on":""}" data-field="stake"><div class="lab">購入金額${p.field==="stake"?"・入力中":""}</div><div class="amt num">${amt(p.stake)}</div></button>
@@ -248,7 +263,7 @@ function renderCalendar(){
 function renderBetTypes(){
   const bets=visibleBets();
   let h=`<details class="box"><summary>券種別記録</summary>`;
-  for(const t of BET_TYPES){
+  for(const t of ALL_BET_TYPES){
     const s=stats(bets.filter(b=>b.betType===t));
     if(!s.count)continue;
     h+=`<div class="row"><span>${t}</span><span class="num">購入 ${yen(s.stake)} ／ 回収率 ${s.rate===null?"—":s.rate.toFixed(1)+"%"} ／ <span class="${cls(s.profit)}">${signed(s.profit)}</span></span></div>`;
@@ -262,7 +277,7 @@ function renderHistory(){
   for(const b of bets){
     if(b.date!==last){last=b.date;h+=`<div class="mini" style="margin-top:8px">${b.date}</div>`}
     const profit=b.payout==null?null:b.payout-b.stake;
-    h+=`<div class="row"><span>${esc(b.venue||"")} ${b.race?b.race+"R":""} ${esc(b.betType)}<br><span class="mini num">購入 ${yen(b.stake)} → 払戻 ${b.payout==null?"結果待ち":yen(b.payout)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
+    h+=`<div class="row"><span>${b.betType==="WIN5"?"WIN5":esc(b.venue||"")+" "+(b.race?b.race+"R":"")+" "+esc(b.betType)}<br><span class="mini num">購入 ${yen(b.stake)} → 払戻 ${b.payout==null?"結果待ち":yen(b.payout)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
     <span class="num ${profit===null?"":cls(profit)}">${profit===null?"":signed(profit)}</span></div>`;
   }
   return h+`</details>`;
@@ -364,15 +379,19 @@ function commitPanel(mode){
     if(p.payout===""||p.payout===null){errMsg="払戻を入れるか「結果待ちへ」だよ";render();return}
     payout=evalExpr(String(p.payout));if(payout===null||payout<0){errMsg="払戻を確認してね";render();return}
   }
-  const rec={id:p.editId||uid(),person:p.person,date:selDate,venue:p.venue||"",race:p.race||null,betType:p.betType,stake,payout};
+  const rec={id:p.editId||uid(),person:p.person,date:selDate,venue:p.win5?"WIN5":p.venue||"",race:p.win5?null:p.race||null,betType:p.betType,stake,payout};
   if(p.editId){const i=state.bets.findIndex(b=>b.id===p.editId);if(i>=0)state.bets[i]={...state.bets[i],...rec}}
   else state.bets.push(rec);
-  state.lastBetType=p.betType;errMsg="";save();
+  if(!p.win5)state.lastBetType=p.betType;errMsg="";save();
   panel={...p,stake:"",payout:"",field:"stake",editId:null};
   render();
 }
 function openPanel(venue,race){
-  panel={venue,race,person:tab<3?tab:0,betType:state.lastBetType||"ワイド",stake:"",payout:"",field:"stake",editId:null};
+  panel={venue,race,person:tab<3?tab:0,betType:BET_TYPES.includes(state.lastBetType)?state.lastBetType:"ワイド",stake:"",payout:"",field:"stake",editId:null};
+  errMsg="";render();
+}
+function openWin5Panel(){
+  panel={venue:"WIN5",race:null,win5:true,person:tab<3?tab:0,betType:"WIN5",stake:"",payout:"",field:"stake",editId:null};
   errMsg="";render();
 }
 function bind(){
@@ -404,7 +423,7 @@ function bind(){
   document.querySelectorAll("[data-op]").forEach(el=>el.onclick=()=>{panel[panel.field]=String(panel[panel.field]||"")+el.dataset.op;render()});
   document.querySelectorAll("[data-edit]").forEach(el=>el.onclick=()=>{
     const b=state.bets.find(x=>x.id===el.dataset.edit);if(!b)return;
-    panel={venue:b.venue,race:b.race,person:b.person,betType:b.betType,stake:String(b.stake),payout:b.payout==null?"":String(b.payout),field:"stake",editId:b.id};
+    panel={venue:b.venue,race:b.race,win5:b.betType==="WIN5",person:b.person,betType:b.betType,stake:String(b.stake),payout:b.payout==null?"":String(b.payout),field:"stake",editId:b.id};
     selDate=b.date;render();
   });
   document.querySelectorAll("[data-del]").forEach(el=>el.onclick=()=>{if(confirm("削除する？")){state.bets=state.bets.filter(b=>b.id!==el.dataset.del);save();render()}});
@@ -430,6 +449,7 @@ function bind(){
     else if(a==="venueEdit"){venueEdit=!venueEdit;render()}
     else if(a==="venueAuto"){delete state.venueOverrides[selDate];save();venueEdit=false;render()}
     else if(a==="amountOnly")openPanel("",null);
+    else if(a==="win5")openWin5Panel();
     else if(a==="closePanel"){panel=null;errMsg="";render()}
     else if(a==="clear"){panel[panel.field]="";render()}
     else if(a==="nextField"){
