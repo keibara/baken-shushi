@@ -18,7 +18,7 @@ const jpDate=s=>{const d=parseDate(s);return d.getFullYear()+"年"+(d.getMonth()
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 const PERIODS=["日別","週別","月別","年別","総合"];
-function defaultSettings(){return {defaultPeriod:"日別",defaultTab:0,raceLayout:"縦型",layoutV2:true}}
+function defaultSettings(){return {defaultPeriod:"日別",defaultTab:0,raceLayout:"縦型",layoutV2:true,minusOnInput:false}}
 function normalizeSettings(x){
   const d=defaultSettings(),o=(x&&typeof x==="object")?x:{};
   return {
@@ -26,7 +26,8 @@ function normalizeSettings(x){
     defaultTab:Number.isInteger(o.defaultTab)&&o.defaultTab>=0&&o.defaultTab<=4?o.defaultTab:d.defaultTab,
     /* 縦型標準化への一度だけの移行: layoutV2未設定の旧データは全員縦型へ。以後は設定を尊重 */
     raceLayout:o.layoutV2===true?(o.raceLayout==="横型"?"横型":"縦型"):"縦型",
-    layoutV2:true};
+    layoutV2:true,
+    minusOnInput:o.minusOnInput===true};
 }
 function freshState(){return {people:["1人目","2人目","3人目"],bets:[],korogashi:[],venueOverrides:{},lastBetType:"ワイド",settings:defaultSettings()}}
 let state=load();
@@ -59,7 +60,8 @@ function venuesFor(date){
 function visibleBets(){return tab===3?state.bets:state.bets.filter(b=>b.person===tab)}
 function stats(bets){
   const done=bets.filter(b=>b.payout!==null&&b.payout!==undefined);
-  const stake=done.reduce((a,b)=>a+b.stake,0),pay=done.reduce((a,b)=>a+b.payout,0);
+  const pendStake=state.settings.minusOnInput?bets.filter(b=>b.payout===null||b.payout===undefined).reduce((a,b)=>a+b.stake,0):0;
+  const stake=done.reduce((a,b)=>a+b.stake,0)+pendStake,pay=done.reduce((a,b)=>a+b.payout,0);
   const hits=done.filter(b=>b.payout>0).length;
   return {stake,pay,profit:pay-stake,count:done.length,hits,
     rate:stake?pay/stake*100:null,hitRate:done.length?hits/done.length*100:null};
@@ -75,7 +77,7 @@ function periodStats(){
   return Object.entries(ranges).map(([label,[a,b]])=>[label,stats(bets.filter(x=>(!a||x.date>=a)&&(!b||x.date<=b)))]);
 }
 function cls(n){return n>0?"pos":n<0?"neg":""}
-const manYen=n=>(n>0?"+":n<0?"-":"")+(Math.abs(n)/10000).toFixed(1)+"万";
+const manYen=n=>Math.abs(n)<10000?signed(n):(n>0?"+":"-")+(Math.abs(n)/10000).toFixed(1)+"万";
 /* 開催何日目: schedule.jsonで同一場の開催日を遡り、7日超空いたら別開催とみなして数える（回次はデータに無いため日目のみ） */
 function meetingDay(venue,date){
   if(MEETING_DAYS[date]&&MEETING_DAYS[date][venue])return MEETING_DAYS[date][venue];
@@ -131,12 +133,12 @@ function render(){
     const label=bs.length?(p&&!s.count?"結果待ち":signed(s.profit)):"未入力";
     const stakeTotal=bs.reduce((a,b)=>a+b.stake,0);
     const sel=panel&&panel.venue===v&&panel.race===r;
-    const stateCls=bs.length?"filled":"uninput";
+    const stateCls=(bs.length?"filled":"uninput")+(p?" pendbox":"");
     if(compact){
-      const main=bs.length&&s.count?`<span class="num profit ${cls(s.profit)}">${label}</span>`:`<span class="muted">${label}</span>`;
+      const main=bs.length&&s.count?`<span class="num profit ${cls(s.profit)}">${label}</span>`:p?`<span class="pendlabel">${label}</span>`:`<span class="muted">${label}</span>`;
       return `<button class="race compact ${stateCls} ${sel?"sel":""}" data-race="${v}|${r}" aria-label="${v} ${r}R">${main}${bs.length?`<small class="num stake">購入 ${yen(stakeTotal)}</small>`:""}</button>`;
     }
-    return `<button class="race ${stateCls} ${sel?"sel":""}" data-race="${v}|${r}">${r}R<small class="num ${bs.length&&s.count?cls(s.profit):""}">${label}</small>${bs.length?`<small class="num stake">購入 ${yen(stakeTotal)}</small>`:""}</button>`;
+    return `<button class="race ${stateCls} ${sel?"sel":""}" data-race="${v}|${r}">${r}R<small class="num ${bs.length&&s.count?cls(s.profit):p?"pendlabel":""}">${label}</small>${bs.length?`<small class="num stake">購入 ${yen(stakeTotal)}</small>`:""}</button>`;
   };
   if(state.settings.raceLayout==="縦型"&&venues.length){
     /* 縦型: 左にレース番号列、場ごとの列に低いボックス（開催数で列幅が変わる） */
@@ -168,7 +170,7 @@ function render(){
     const wbs=visibleBets().filter(b=>b.date===selDate&&b.betType==="WIN5");
     const ws=stats(wbs),wp=wbs.filter(b=>b.payout==null).length;
     const wlabel=wbs.length?(wp&&!ws.count?"結果待ち":signed(ws.profit)):"未入力";
-    h+=`<button class="win5box ${panel&&panel.win5?"sel":""}" data-act="win5"><span><b>WIN5</b></span><span class="num ${wbs.length&&ws.count?cls(ws.profit):"win5muted"}">${wlabel}${wbs.length?`<small class="num">購入 ${yen(wbs.reduce((a,b)=>a+b.stake,0))}</small>`:""}</span></button>`;
+    h+=`<button class="win5box ${wp?"pendbox":""} ${panel&&panel.win5?"sel":""}" data-act="win5"><span><b>WIN5</b></span><span class="num ${wbs.length&&ws.count?cls(ws.profit):wp?"pendlabel":"win5muted"}">${wlabel}${wbs.length?`<small class="num">購入 ${yen(wbs.reduce((a,b)=>a+b.stake,0))}</small>`:""}</span></button>`;
     if(panel&&panel.win5)h+=renderPanel();
   }
   h+=`<div style="margin-top:10px"><button class="pill" data-act="amountOnly">レースを選ばず金額だけ記録</button></div>`;
@@ -176,15 +178,15 @@ function render(){
   // pending
   const pendAll=visibleBets().filter(b=>b.payout==null).sort((a,b)=>a.date<b.date?-1:1);
   if(pendAll.length){
-    h+=`<h2>結果待ち ${pendAll.length}件（購入 ${yen(pendAll.reduce((a,b)=>a+b.stake,0))}）</h2><div class="card">`;
+    h+=`<h2>結果待ち ${pendAll.length}件（購入 ${yen(pendAll.reduce((a,b)=>a+b.stake,0))}）<span class="headhint">タップで払戻入力・左スワイプで削除</span></h2><div class="card">`;
     for(const b of pendAll){
       const open=pendCalc&&pendCalc.id===b.id;
-      h+=`<div class="row" data-pend-open="${b.id}" style="cursor:pointer"><span>${b.date.slice(5)} ${b.betType==="WIN5"?"WIN5":esc(b.venue||"")+" "+(b.race?b.race+"R":"")+" "+esc(b.betType)}<br><span class="mini num">購入 ${yen(b.stake)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
-      <span class="mini">${open?"入力中":"タップで払戻入力"}</span></div>`;
+      h+=`<div class="swipe pendrow"><button class="swipe-del" data-del="${b.id}">削除</button><div class="swipe-main" data-pend-open="${b.id}"><div class="row"><span>${b.date.slice(5)} ${b.betType==="WIN5"?"WIN5":esc(b.venue||"")+" "+(b.race?b.race+"R":"")+" "+esc(b.betType)}<br><span class="mini num">購入 ${yen(b.stake)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
+      <span class="pendlabel">${open?"入力中":"結果待ち"}</span></div></div></div>`;
       if(open){
         h+=`<div class="calc"><button class="on" style="flex:1"><div class="lab">払戻金額・入力中</div><div class="amt num">${pendCalc.value===""?"未入力":yen(Number(evalExpr(pendCalc.value)??0))+(pendCalc.value.includes("*")||pendCalc.value.includes("+")?"（"+esc(pendCalc.value)+"）":"")}</div></button></div>`;
         h+=`<div class="keys">${[1,2,3,4,5,6,7,8,9,"00",0,"⌫"].map(k=>`<button data-pend-key="${k}">${k}</button>`).join("")}</div>`;
-        h+=`<div class="ops"><button data-pend-op="*">×</button><button data-pend-op="+">＋</button><button data-pend-clear="1">クリア</button><button data-pend-close="1" style="background:#eceff3;color:#1a1d21">閉じる</button></div>`;
+        h+=`<div class="ops ops4"><button data-pend-op="*">×</button><button data-pend-op="+">＋</button><button data-pend-clear="1">クリア</button><button data-pend-close="1" style="background:#eceff3;color:#1a1d21">閉じる</button></div>`;
         h+=`<div class="actions"><button class="miss" data-pend-miss="${b.id}">外れで確定</button><button class="primary" data-pend-settle="${b.id}">＝確定</button></div>`;
       }
     }
@@ -203,6 +205,7 @@ function renderSettings(){
   h+=`<div class="setlabel">収支のデフォルト表示</div><div class="chips">${PERIODS.map(x=>`<button class="chip ${st.defaultPeriod===x?"on":""}" data-set-period="${x}">${x}</button>`).join("")}</div>`;
   h+=`<div class="setlabel">開いた時のタブ</div><div class="chips">${tabNames.map((t,i)=>`<button class="chip ${st.defaultTab===i?"on":""}" data-set-tab="${i}">${esc(t)}</button>`).join("")}</div>`;
   h+=`<div class="setlabel">開催場所とレースの表示</div><div class="chips">${["横型","縦型"].map(x=>`<button class="chip ${st.raceLayout===x?"on":""}" data-set-layout="${x}">${x}</button>`).join("")}</div>`;
+  h+=`<div class="setlabel">入力した時点でマイナスにする</div><div class="chips"><button class="chip ${st.minusOnInput?"on":""}" data-set-minus="1">オン</button><button class="chip ${!st.minusOnInput?"on":""}" data-set-minus="0">オフ</button></div>`;
   h+=`<div class="setlabel">データ</div><div class="setbtns">
     <button data-act="rename">名前を変更</button>
     <button data-act="export">JSON書き出し</button>
@@ -217,8 +220,8 @@ function renderPanel(){
   let h=`<div class="card"><div style="display:flex;justify-content:space-between"><b>${p.win5?"WIN5":p.venue?esc(p.venue)+" "+p.race+"R":"金額だけ記録"}</b><button class="pill" data-act="closePanel">閉じる</button></div>`;
   for(const b of existing){
     const profit=b.payout==null?null:b.payout-b.stake;
-    h+=`<div class="swipe"><button class="swipe-del" data-del="${b.id}">削除</button><div class="swipe-main" data-edit="${b.id}"><div class="row"><span>${esc(b.betType)} <span class="mini num">購入 ${yen(b.stake)} → 払戻 ${b.payout==null?"結果待ち":yen(b.payout)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
-    <span class="num ${profit===null?"":cls(profit)}">${profit===null?"":signed(profit)}</span></div></div></div>`;
+    h+=`<div class="swipe recrow ${profit===null?"pendrow":""}"><button class="swipe-del" data-del="${b.id}">削除</button><div class="swipe-main" data-edit="${b.id}"><div class="row"><span>${esc(b.betType)} <span class="mini num">購入 ${yen(b.stake)} → 払戻 ${b.payout==null?"結果待ち":yen(b.payout)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
+    <span class="num ${profit===null?"pendlabel":cls(profit)}">${profit===null?"結果待ち":signed(profit)}</span></div></div></div>`;
   }
   h+=`<div class="chips">${state.people.map((n,i)=>`<button class="chip ${p.person===i?"on":""}" data-person="${i}">${esc(n)}</button>`).join("")}</div>`;
   if(!p.win5)h+=`<div class="bettypes">${BET_TYPES.map(t=>`<button class="chip ${p.betType===t?"on":""}" data-bettype="${t}">${t}</button>`).join("")}</div>`;
@@ -228,7 +231,7 @@ function renderPanel(){
     <button class="${p.field==="payout"?"on":""}" data-field="payout"><div class="lab">払戻金額${p.field==="payout"?"・入力中":""}</div><div class="amt num">${amt(p.payout)}</div></button></div>`;
   h+=`<div class="quick">${[500,1500,2000].map(n=>`<button data-quick="${n}">${n.toLocaleString()}</button>`).join("")}<button data-act="clear">クリア</button></div>`;
   h+=`<div class="keys">${[1,2,3,4,5,6,7,8,9,"00",0,"⌫"].map(k=>`<button data-key="${k}">${k}</button>`).join("")}</div>`;
-  h+=`<div class="ops"><button data-op="*">×</button><button data-op="+">＋</button><button data-act="nextField">＝次へ</button><button data-act="closePanel" style="background:#eceff3;color:#1a1d21">閉じる</button></div>`;
+  h+=`<div class="ops"><button data-op="*">×</button><button data-op="+">＋</button><button data-act="nextField">＝</button></div>`;
   h+=`<div class="err">${esc(errMsg)}</div>`;
   h+=`<div class="actions"><button class="miss" data-act="miss">外れで確定</button><button class="pendingbtn" data-act="pending">結果待ちへ</button><button class="primary" data-act="record">記録する</button></div>`;
   h+=`</div>`;
@@ -246,11 +249,11 @@ function renderCalendar(){
     const bets=visibleBets().filter(b=>b.date===ds);
     const s=stats(bets);
     const dayVenues=venuesFor(ds);
-    const badges=dayVenues.map(v=>{const md=meetingDay(v,ds);return `<span class="vbadge vb${VENUES.indexOf(v)}">${v}${md??""}</span>`}).join("");
+    const badges=bets.length?"":dayVenues.map(v=>{const md=meetingDay(v,ds);return `<span class="vbadge vb${VENUES.indexOf(v)}">${v}${md??""}</span>`}).join("");
     const amtText=s.count?manYen(s.profit):"";
     const amtCls=amtText.length>=8?"amt amt-tiny":amtText.length>=7?"amt amt-small":"amt";
-    const sub=s.count?`<small class="num ${amtCls} ${cls(s.profit)}">${amtText}</small>`
-      :bets.length?`<small class="uninput">結果待ち</small>`
+    const sub=bets.length&&!s.count?`<small class="pendlabel">結果待ち</small>`
+      :s.count?`<small class="num ${amtCls} ${cls(s.profit)}">${amtText}</small>`
       :dayVenues.length?`<small class="uninput">未入力</small>`:"";
     h+=`<button data-cal="${ds}" class="${ds===todayStr()?"today":""} ${ds===selDate?"sel":""}"><span class="dnum">${day}</span>${badges}${sub}</button>`;
   }
@@ -261,7 +264,7 @@ function renderBetTypes(){
   let h=`<details class="box"><summary>券種別記録</summary>`;
   for(const t of ALL_BET_TYPES){
     const s=stats(bets.filter(b=>b.betType===t));
-    if(!s.count)continue;
+    if(!s.count&&!s.stake)continue;
     h+=`<div class="row"><span>${t}</span><span class="num">購入 ${yen(s.stake)} ／ 回収率 ${s.rate===null?"—":s.rate.toFixed(1)+"%"} ／ <span class="${cls(s.profit)}">${signed(s.profit)}</span></span></div>`;
   }
   return h+`</details>`;
@@ -273,8 +276,8 @@ function renderHistory(){
   for(const b of bets){
     if(b.date!==last){last=b.date;h+=`<div class="mini" style="margin-top:8px">${b.date}</div>`}
     const profit=b.payout==null?null:b.payout-b.stake;
-    h+=`<div class="row"><span>${b.betType==="WIN5"?"WIN5":esc(b.venue||"")+" "+(b.race?b.race+"R":"")+" "+esc(b.betType)}<br><span class="mini num">購入 ${yen(b.stake)} → 払戻 ${b.payout==null?"結果待ち":yen(b.payout)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
-    <span class="num ${profit===null?"":cls(profit)}">${profit===null?"":signed(profit)}</span></div>`;
+    h+=`<div class="swipe recrow ${profit===null?"pendrow":""}"><button class="swipe-del" data-del="${b.id}">削除</button><div class="swipe-main" data-edit="${b.id}"><div class="row"><span>${b.betType==="WIN5"?"WIN5":esc(b.venue||"")+" "+(b.race?b.race+"R":"")+" "+esc(b.betType)}<br><span class="mini num">購入 ${yen(b.stake)} → 払戻 ${b.payout==null?"結果待ち":yen(b.payout)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
+    <span class="num ${profit===null?"pendlabel":cls(profit)}">${profit===null?"結果待ち":signed(profit)}</span></div></div></div>`;
   }
   return h+`</details>`;
 }
@@ -323,12 +326,12 @@ function chartLine(daily){
   return s+`</svg></div>`;
 }
 function renderCharts(){
-  const done=visibleBets().filter(b=>b.payout!==null&&b.payout!==undefined);
+  const done=visibleBets().filter(b=>b.payout!==null&&b.payout!==undefined||state.settings.minusOnInput);
   let h=`<details class="box"><summary>グラフ</summary>`;
   if(!done.length)return h+`<div class="mini" style="margin-top:8px">確定した記録がまだないよ</div></details>`;
   const agg=len=>{
     const m=new Map();
-    for(const b of done){const k=b.date.slice(0,len);m.set(k,(m.get(k)||0)+b.payout-b.stake)}
+    for(const b of done){const k=b.date.slice(0,len);m.set(k,(m.get(k)||0)+(b.payout||0)-b.stake)}
     return [...m.entries()].sort((a,b)=>a[0]<b[0]?-1:1);
   };
   h+=chartLine(agg(10));
@@ -394,9 +397,10 @@ function bind(){
   document.querySelectorAll("[data-tab]").forEach(el=>el.onclick=()=>{tab=+el.dataset.tab;settingsOpen=false;panel=null;render()});
   document.querySelectorAll("[data-set-period]").forEach(el=>el.onclick=()=>{state.settings.defaultPeriod=el.dataset.setPeriod;save();render()});
   document.querySelectorAll("[data-set-tab]").forEach(el=>el.onclick=()=>{state.settings.defaultTab=+el.dataset.setTab;save();render()});
+  document.querySelectorAll("[data-set-minus]").forEach(el=>el.onclick=()=>{state.settings.minusOnInput=el.dataset.setMinus==="1";save();render()});
   document.querySelectorAll("[data-set-layout]").forEach(el=>el.onclick=()=>{state.settings.raceLayout=el.dataset.setLayout;save();render()});
   const di=$("#dateInput");if(di)di.onchange=()=>{selDate=di.value;panel=null;render()};
-  document.querySelectorAll("[data-race]").forEach(el=>el.onclick=()=>{const[v,r]=el.dataset.race.split("|");openPanel(v,+r)});
+  document.querySelectorAll("[data-race]").forEach(el=>el.onclick=()=>{if(el.dataset.boxSwiped){delete el.dataset.boxSwiped;return}const[v,r]=el.dataset.race.split("|");openPanel(v,+r)});
   document.querySelectorAll("[data-cal]").forEach(el=>el.onclick=()=>{selDate=el.dataset.cal;calMonth=selDate.slice(0,7);panel=null;render();window.scrollTo(0,0)});
   document.querySelectorAll("[data-calnav]").forEach(el=>el.onclick=()=>{
     const base=calMonth?parseDate(calMonth+"-01"):parseDate(selDate);
@@ -417,7 +421,7 @@ function bind(){
     panel[panel.field]=k==="⌫"?v.slice(0,-1):v+k;render();
   });
   document.querySelectorAll("[data-op]").forEach(el=>el.onclick=()=>{panel[panel.field]=String(panel[panel.field]||"")+el.dataset.op;render()});
-  document.querySelectorAll("[data-edit]").forEach(el=>{
+  const bindSwipe=(el,onTap)=>{
     let sx=0,sy=0,base=0,dx=0,horiz=false,swiped=false;
     const setX=x=>{el.style.transform=`translateX(${x}px)`};
     el.addEventListener("touchstart",e=>{
@@ -443,13 +447,45 @@ function bind(){
     el.onclick=()=>{
       if(swiped){swiped=false;return}
       if(el.classList.contains("open")){el.classList.remove("open");setX(0);return}
+      onTap();
+    };
+  };
+  document.querySelectorAll("[data-edit]").forEach(el=>bindSwipe(el,()=>{
       const b=state.bets.find(x=>x.id===el.dataset.edit);if(!b)return;
       panel={venue:b.venue,race:b.race,win5:b.betType==="WIN5",person:b.person,betType:b.betType,stake:String(b.stake),payout:b.payout==null?"":String(b.payout),field:"stake",editId:b.id};
-      selDate=b.date;render();
-    };
+      selDate=b.date;errMsg="";render();
+  }));
+  document.querySelectorAll("[data-pend-open]").forEach(el=>bindSwipe(el,()=>{
+      const id=el.dataset.pendOpen;pendCalc=pendCalc&&pendCalc.id===id?null:{id,value:""};render();
+  }));
+  /* レース／WIN5ボックスも左スワイプでその記録を削除（確認あり）、タップは編集パネル */
+  const bindBoxSwipe=(el,getBets,label)=>{
+    let sx=0,sy=0,swiped=false;
+    el.addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;swiped=false},{passive:true});
+    el.addEventListener("touchmove",e=>{
+      const t=e.touches[0],mx=t.clientX-sx,my=t.clientY-sy;
+      if(mx<-48&&Math.abs(mx)>Math.abs(my)*1.5)swiped=true;
+    },{passive:true});
+    el.addEventListener("touchend",()=>{
+      if(!swiped)return;
+      el.dataset.boxSwiped="1";
+      const bs=getBets();if(!bs.length)return;
+      if(confirm(label+"の記録 "+bs.length+"件を削除する？")){
+        const ids=new Set(bs.map(b=>b.id));
+        state.bets=state.bets.filter(b=>!ids.has(b.id));
+        panel=null;pendCalc=null;save();render();
+      }
+    },{passive:true});
+    el.addEventListener("click",()=>{swiped=false},true);
+  };
+  document.querySelectorAll("[data-race]").forEach(el=>{
+    const[v,r]=el.dataset.race.split("|");
+    bindBoxSwipe(el,()=>visibleBets().filter(b=>b.date===selDate&&b.venue===v&&b.race===+r),v+" "+r+"R");
+  });
+  document.querySelectorAll(".win5box").forEach(el=>{
+    bindBoxSwipe(el,()=>visibleBets().filter(b=>b.date===selDate&&b.betType==="WIN5"),"WIN5");
   });
   document.querySelectorAll("[data-del]").forEach(el=>el.onclick=()=>{if(confirm("削除する？")){state.bets=state.bets.filter(b=>b.id!==el.dataset.del);save();render()}});
-  document.querySelectorAll("[data-pend-open]").forEach(el=>el.onclick=()=>{const id=el.dataset.pendOpen;pendCalc=pendCalc&&pendCalc.id===id?null:{id,value:""};render()});
   document.querySelectorAll("[data-pend-key]").forEach(el=>el.onclick=()=>{const k=el.dataset.pendKey;pendCalc.value=k==="⌫"?pendCalc.value.slice(0,-1):pendCalc.value+k;render()});
   document.querySelectorAll("[data-pend-op]").forEach(el=>el.onclick=()=>{pendCalc.value+=el.dataset.pendOp;render()});
   document.querySelectorAll("[data-pend-clear]").forEach(el=>el.onclick=()=>{pendCalc.value="";render()});
@@ -470,7 +506,7 @@ function bind(){
     else if(a==="venueEdit"){venueEdit=!venueEdit;render()}
     else if(a==="venueAuto"){delete state.venueOverrides[selDate];save();venueEdit=false;render()}
     else if(a==="amountOnly")openPanel("",null);
-    else if(a==="win5")openWin5Panel();
+    else if(a==="win5"){if(el.dataset.boxSwiped){delete el.dataset.boxSwiped}else openWin5Panel()}
     else if(a==="closePanel"){panel=null;errMsg="";render()}
     else if(a==="clear"){panel[panel.field]="";render()}
     else if(a==="nextField"){

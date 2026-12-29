@@ -146,3 +146,24 @@ main{opacity:1}
 
 .panelrow{min-width:0}
 .panelrow .card{margin-top:0}
+
+/* 2026-12-29 結果待ち枠・記録行枠・電卓小型化 */
+.headhint{font-size:11px;font-weight:400;color:#8a919c;white-space:nowrap}
+.pendlabel{color:#b45309;font-weight:700}
+.race.pendbox{border:2px solid #f59e0b;background:#fff;padding:8px 2px}
+.race.compact.pendbox{padding:4px 2px}
+.race.pendbox.sel{border-color:#1e56a8}
+.race small.pendlabel{color:#b45309}
+.win5box.pendbox{box-shadow:inset 0 0 0 2px #f59e0b}
+.win5box .pendlabel{color:#fbbf24}
+.swipe.recrow,.swipe.pendrow{border:1.5px solid #c9d4e4;border-radius:12px;margin-top:8px}
+.swipe.pendrow{border:2px solid #f59e0b}
+.swipe.recrow .swipe-main,.swipe.pendrow .swipe-main{padding:0 12px;border-radius:10px}
+.swipe.recrow .row,.swipe.pendrow .row{border-bottom:0;padding:10px 0}
+.keys button{padding:7px 0;font-size:15px}
+.ops{grid-template-columns:repeat(3,1fr)}
+.ops.ops4{grid-template-columns:repeat(4,1fr)}
+.ops button{padding:6px 0}
+.quick button{padding:5px 0}
+.cal button small.pendlabel{color:#b45309;font-size:11px}
+.cal button.sel small.pendlabel{color:#fde68a}
