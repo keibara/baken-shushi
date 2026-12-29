@@ -78,6 +78,11 @@ function periodStats(){
 }
 function cls(n){return n>0?"pos":n<0?"neg":""}
 const manYen=n=>Math.abs(n)<10000?signed(n):(n>0?"+":"-")+(Math.abs(n)/10000).toFixed(1)+"万";
+/* カレンダー金額: 円マークなし、5桁まではそのまま、6桁は万（小数1桁）、7桁以上は万（整数） */
+const calYen=n=>{const a=Math.abs(Math.round(n)),s=n>0?"+":n<0?"-":"";
+  if(a<100000)return s+a.toLocaleString("ja-JP");
+  if(a<1000000){const m=(a/10000).toFixed(1);return s+(+m>=100?Math.round(a/10000):m)+"万";}
+  return s+Math.round(a/10000).toLocaleString("ja-JP")+"万";};
 /* 開催何日目: schedule.jsonで同一場の開催日を遡り、7日超空いたら別開催とみなして数える（回次はデータに無いため日目のみ） */
 function meetingDay(venue,date){
   if(MEETING_DAYS[date]&&MEETING_DAYS[date][venue])return MEETING_DAYS[date][venue];
@@ -250,10 +255,11 @@ function renderCalendar(){
     const s=stats(bets);
     const dayVenues=venuesFor(ds);
     const badges=bets.length?"":dayVenues.map(v=>{const md=meetingDay(v,ds);return `<span class="vbadge vb${VENUES.indexOf(v)}">${v}${md??""}</span>`}).join("");
-    const amtText=s.count?manYen(s.profit):"";
+    const amtText=s.count?calYen(s.profit):"";
     const amtCls=amtText.length>=8?"amt amt-tiny":amtText.length>=7?"amt amt-small":"amt";
+    const rateText=s.rate===null?"":Math.round(s.rate)+"%";
     const sub=bets.length&&!s.count?`<small class="pendlabel">結果待ち</small>`
-      :s.count?`<small class="num ${amtCls} ${cls(s.profit)}">${amtText}</small>`
+      :s.count?`<small class="num ${amtCls} ${cls(s.profit)}">${amtText}</small>${rateText?`<small class="num rate${rateText.length>=6?" rate-small":""}">${rateText}</small>`:""}`
       :dayVenues.length?`<small class="uninput">未入力</small>`:"";
     h+=`<button data-cal="${ds}" class="${ds===todayStr()?"today":""} ${ds===selDate?"sel":""}"><span class="dnum">${day}</span>${badges}${sub}</button>`;
   }
