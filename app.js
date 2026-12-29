@@ -45,7 +45,7 @@ function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 let tab=state.settings.defaultTab; // 0-2 person, 3 all, 4 korogashi（設定のデフォルトタブ）
 let selDate=todayStr(); // デフォルト表示日は当日（開催がない日も当日）
 let summaryOpen=false;
-let panel=null;let pendCalc=null; // {id,value} 保留中の払戻電卓 // {venue,race,person,betType,stake,payout,field,expr,editId}
+let panel=null;let pendCalc=null; // {id,value} 結果待ちの払戻電卓 // {venue,race,person,betType,stake,payout,field,expr,editId}
 let venueEdit=false;
 let calMonth=null; // カレンダー表示月 "YYYY-MM"（null=選択日に追従）
 let errMsg="";
@@ -108,7 +108,7 @@ function render(){
   const day=(periods.find(([l])=>l===state.settings.defaultPeriod)||periods[0])[1];
   const pend=visibleBets().filter(b=>b.payout===null||b.payout===undefined);
   h+=`<button class="summary" data-act="summary">
-    <div class="lab">${summaryLabel(state.settings.defaultPeriod)}${pend.length?`（保留中 ${pend.length}件 ${yen(pend.reduce((a,b)=>a+b.stake,0))}）`:""}</div>
+    <div class="lab">${summaryLabel(state.settings.defaultPeriod)}${pend.length?`（結果待ち ${pend.length}件 ${yen(pend.reduce((a,b)=>a+b.stake,0))}）`:""}</div>
     <div class="big num ${cls(day.profit)}">${signed(day.profit)}</div>
     <div class="sub num">回収率 ${day.rate===null?"—":day.rate.toFixed(1)+"%"} ／ 購入 ${yen(day.stake)} ／ 払戻 ${yen(day.pay)} ／ 的中率 ${day.hitRate===null?"—":day.hitRate.toFixed(0)+"%"}</div>`;
   if(summaryOpen){
@@ -127,7 +127,7 @@ function render(){
   const raceBtn=(v,r,compact)=>{
     const bs=visibleBets().filter(b=>b.date===selDate&&b.venue===v&&b.race===r);
     const s=stats(bs),p=bs.filter(b=>b.payout==null).length;
-    const label=bs.length?(p&&!s.count?"保留中":signed(s.profit)):"未入力";
+    const label=bs.length?(p&&!s.count?"結果待ち":signed(s.profit)):"未入力";
     const stakeTotal=bs.reduce((a,b)=>a+b.stake,0);
     const sel=panel&&panel.venue===v&&panel.race===r;
     const stateCls=bs.length?"filled":"uninput";
@@ -161,7 +161,7 @@ function render(){
   // pending
   const pendAll=visibleBets().filter(b=>b.payout==null).sort((a,b)=>a.date<b.date?-1:1);
   if(pendAll.length){
-    h+=`<h2>保留中 ${pendAll.length}件（購入 ${yen(pendAll.reduce((a,b)=>a+b.stake,0))}）</h2><div class="card">`;
+    h+=`<h2>結果待ち ${pendAll.length}件（購入 ${yen(pendAll.reduce((a,b)=>a+b.stake,0))}）</h2><div class="card">`;
     for(const b of pendAll){
       const open=pendCalc&&pendCalc.id===b.id;
       h+=`<div class="row" data-pend-open="${b.id}" style="cursor:pointer"><span>${b.date.slice(5)} ${esc(b.venue||"")} ${b.race?b.race+"R":""} ${esc(b.betType)}<br><span class="mini num">購入 ${yen(b.stake)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
@@ -202,11 +202,11 @@ function renderPanel(){
   let h=`<div class="card"><div style="display:flex;justify-content:space-between"><b>${p.venue?esc(p.venue)+" "+p.race+"R":"金額だけ記録"}</b><button class="pill" data-act="closePanel">閉じる</button></div>`;
   for(const b of existing){
     const profit=b.payout==null?null:b.payout-b.stake;
-    h+=`<div class="row"><span>${esc(b.betType)} <span class="mini num">購入 ${yen(b.stake)} → 払戻 ${b.payout==null?"保留中":yen(b.payout)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
+    h+=`<div class="row"><span>${esc(b.betType)} <span class="mini num">購入 ${yen(b.stake)} → 払戻 ${b.payout==null?"結果待ち":yen(b.payout)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
     <span class="num ${profit===null?"":cls(profit)}">${profit===null?"":signed(profit)}</span></div>
     <div style="display:flex;gap:6px;padding-bottom:6px">
       <button class="pill" data-edit="${b.id}">編集</button>
-      ${b.payout==null?"":`<button class="pill" data-unsettle="${b.id}">保留に戻す</button>`}
+      ${b.payout==null?"":`<button class="pill" data-unsettle="${b.id}">結果待ちに戻す</button>`}
       <button class="pill" data-del="${b.id}" style="color:#dc2626">削除</button></div>`;
   }
   h+=`<div class="chips">${state.people.map((n,i)=>`<button class="chip ${p.person===i?"on":""}" data-person="${i}">${esc(n)}</button>`).join("")}</div>`;
@@ -219,7 +219,7 @@ function renderPanel(){
   h+=`<div class="keys">${[1,2,3,4,5,6,7,8,9,"00",0,"⌫"].map(k=>`<button data-key="${k}">${k}</button>`).join("")}</div>`;
   h+=`<div class="ops"><button data-op="*">×</button><button data-op="+">＋</button><button data-act="nextField">＝次へ</button><button data-act="closePanel" style="background:#eceff3;color:#1a1d21">閉じる</button></div>`;
   h+=`<div class="err">${esc(errMsg)}</div>`;
-  h+=`<div class="actions"><button class="miss" data-act="miss">外れで確定</button><button class="pendingbtn" data-act="pending">保留中へ</button><button class="primary" data-act="record">記録する</button></div>`;
+  h+=`<div class="actions"><button class="miss" data-act="miss">外れで確定</button><button class="pendingbtn" data-act="pending">結果待ちへ</button><button class="primary" data-act="record">記録する</button></div>`;
   h+=`</div>`;
   return h;
 }
@@ -239,7 +239,7 @@ function renderCalendar(){
     const amtText=s.count?manYen(s.profit):"";
     const amtCls=amtText.length>=8?"amt amt-tiny":amtText.length>=7?"amt amt-small":"amt";
     const sub=s.count?`<small class="num ${amtCls} ${cls(s.profit)}">${amtText}</small>`
-      :bets.length?`<small class="uninput">保留中</small>`
+      :bets.length?`<small class="uninput">結果待ち</small>`
       :dayVenues.length?`<small class="uninput">未入力</small>`:"";
     h+=`<button data-cal="${ds}" class="${ds===todayStr()?"today":""} ${ds===selDate?"sel":""}"><span class="dnum">${day}</span>${badges}${sub}</button>`;
   }
@@ -262,7 +262,7 @@ function renderHistory(){
   for(const b of bets){
     if(b.date!==last){last=b.date;h+=`<div class="mini" style="margin-top:8px">${b.date}</div>`}
     const profit=b.payout==null?null:b.payout-b.stake;
-    h+=`<div class="row"><span>${esc(b.venue||"")} ${b.race?b.race+"R":""} ${esc(b.betType)}<br><span class="mini num">購入 ${yen(b.stake)} → 払戻 ${b.payout==null?"保留中":yen(b.payout)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
+    h+=`<div class="row"><span>${esc(b.venue||"")} ${b.race?b.race+"R":""} ${esc(b.betType)}<br><span class="mini num">購入 ${yen(b.stake)} → 払戻 ${b.payout==null?"結果待ち":yen(b.payout)}${tab===3?" ／ "+esc(state.people[b.person]):""}</span></span>
     <span class="num ${profit===null?"":cls(profit)}">${profit===null?"":signed(profit)}</span></div>`;
   }
   return h+`</details>`;
@@ -361,7 +361,7 @@ function commitPanel(mode){
   let payout=null;
   if(mode==="miss")payout=0;
   else if(mode==="record"){
-    if(p.payout===""||p.payout===null){errMsg="払戻を入れるか「保留中へ」だよ";render();return}
+    if(p.payout===""||p.payout===null){errMsg="払戻を入れるか「結果待ちへ」だよ";render();return}
     payout=evalExpr(String(p.payout));if(payout===null||payout<0){errMsg="払戻を確認してね";render();return}
   }
   const rec={id:p.editId||uid(),person:p.person,date:selDate,venue:p.venue||"",race:p.race||null,betType:p.betType,stake,payout};
